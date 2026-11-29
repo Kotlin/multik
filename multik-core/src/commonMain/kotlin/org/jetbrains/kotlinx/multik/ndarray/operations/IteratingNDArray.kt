@@ -1198,6 +1198,7 @@ public inline fun <S, D : Dimension, T : S> MultiArray<T, D>.reduceMultiIndexed(
     if (!iterator.hasNext()) throw UnsupportedOperationException("Empty ndarray can't be reduced.")
     val indexIter = this.multiIndices.iterator()
     var accumulator: S = iterator.next()
+    if (indexIter.hasNext()) indexIter.next()
     while (iterator.hasNext() && indexIter.hasNext()) {
         accumulator = operation(indexIter.next(), accumulator, iterator.next())
     }
