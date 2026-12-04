@@ -55,6 +55,7 @@ import org.jetbrains.kotlinx.multik.ndarray.operations.minBy
 import org.jetbrains.kotlinx.multik.ndarray.operations.minimum
 import org.jetbrains.kotlinx.multik.ndarray.operations.partition
 import org.jetbrains.kotlinx.multik.ndarray.operations.reduce
+import org.jetbrains.kotlinx.multik.ndarray.operations.reduceMultiIndexed
 import org.jetbrains.kotlinx.multik.ndarray.operations.reversed
 import org.jetbrains.kotlinx.multik.ndarray.operations.scan
 import org.jetbrains.kotlinx.multik.ndarray.operations.scanIndexed
@@ -64,6 +65,7 @@ import org.jetbrains.kotlinx.multik.ndarray.operations.windowed
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -643,6 +645,34 @@ class IterableNDArrayTest {
         val expected = list.reduce { acc, i -> acc + i / 2 }
         val actual = ndarray.reduce { acc, i -> acc + i / 2 }
         assertEquals(expected, actual)
+    }
+
+    @Test
+    fun testReduceMultiIndexed() {
+        val a = mk.ndarray(mk[mk[1, 2], mk[3, 4]])
+        val seen = mutableListOf<Pair<List<Int>, Int>>()
+        val actual = a.reduceMultiIndexed { idx, acc, v ->
+            seen.add(idx.toList() to v)
+            if (idx[0] == idx[1]) acc + v else acc
+        }
+        assertEquals(5, actual)
+        assertEquals(
+            listOf(listOf(0, 1) to 2, listOf(1, 0) to 3, listOf(1, 1) to 4),
+            seen
+        )
+
+        val b = mk.arange<Int>(8).reshape(2, 2, 2)
+        assertEquals(12, b.reduceMultiIndexed { idx, acc, _ -> acc + idx.sum() })
+
+        // Transposed view: row-major order is [0,0]=1, [0,1]=3, [1,0]=2, [1,1]=4.
+        assertEquals(5, a.transpose().reduceMultiIndexed { idx, acc, v -> if (idx[0] == idx[1]) acc + v else acc })
+
+        val single = mk.ndarray(mk[mk[42]])
+        assertEquals(42, single.reduceMultiIndexed { _, _, _ -> error("operation must not be called") })
+
+        assertFailsWith<UnsupportedOperationException> {
+            mk.zeros<Int>(0, 3).reduceMultiIndexed { _, acc, v -> acc + v }
+        }
     }
 
     @Test
