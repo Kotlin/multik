@@ -266,7 +266,7 @@ void matrix_dot_double(bool trans_a, int offsetA, double *A, int lda, int m, int
 
 void matrix_dot_complex_float(bool trans_a, int offsetA, float *A, int lda, int m, int n, int k,
 							  bool trans_b, int offsetB, float *B, int ldb, float *C) {
-  float alpha = 1.0, beta = 0.0;
+  mk_complex_float alpha = {1.0f, 0.0f}, beta = {0.0f, 0.0f};
   CBLAS_TRANSPOSE transA;
   CBLAS_TRANSPOSE transB;
 
@@ -278,7 +278,7 @@ void matrix_dot_complex_float(bool trans_a, int offsetA, float *A, int lda, int 
 
 void matrix_dot_complex_double(bool trans_a, int offsetA, double *A, int lda, int m, int n, int k,
 							   bool trans_b, int offsetB, double *B, int ldb, double *C) {
-  double alpha = 1.0, beta = 0.0;
+  mk_complex_double alpha = {1.0, 0.0}, beta = {0.0, 0.0};
   CBLAS_TRANSPOSE transA;
   CBLAS_TRANSPOSE transB;
 
@@ -307,7 +307,7 @@ void matrix_dot_vector_double(bool trans_a, int offsetA, double *A, int lda, int
 }
 
 void matrix_dot_complex_vector_float(bool trans_a, int offsetA, float *A, int lda, int m, int n, int offsetX, float *X, int incx, float *Y) {
-  float alpha = 1.0, beta = 0.0;
+  mk_complex_float alpha = {1.0f, 0.0f}, beta = {0.0f, 0.0f};
   CBLAS_TRANSPOSE transA;
 
   transA = (trans_a) ? CblasTrans : CblasNoTrans;
@@ -316,7 +316,7 @@ void matrix_dot_complex_vector_float(bool trans_a, int offsetA, float *A, int ld
 }
 
 void matrix_dot_complex_vector_double(bool trans_a, int offsetA, double *A, int lda, int m, int n, int offsetX, double *X, int incx, double *Y) {
-  double alpha = 1.0, beta = 0.0;
+  mk_complex_double alpha = {1.0, 0.0}, beta = {0.0, 0.0};
   CBLAS_TRANSPOSE transA;
 
   transA = (trans_a) ? CblasTrans : CblasNoTrans;
