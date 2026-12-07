@@ -240,6 +240,7 @@ public class NDArray<T, D : Dimension> constructor(
     override fun cat(other: List<MultiArray<T, D>>, axis: Int): NDArray<T, D> {
         val actualAxis = actualAxis(axis)
         require(actualAxis in 0 until dim.d) { "Axis $axis is out of bounds for array of dimension $dim" }
+        if (other.isEmpty()) return deepCopy()
         for (arr in other) {
             require(arr.shape.size == shape.size && shape.indices.all { it == actualAxis || arr.shape[it] == shape[it] }) {
                 "Cannot concatenate arrays of shapes ${shape.contentToString()} and ${arr.shape.contentToString()} along axis $axis."

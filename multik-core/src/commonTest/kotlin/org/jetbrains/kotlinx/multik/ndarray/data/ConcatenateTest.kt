@@ -96,6 +96,11 @@ class ConcatenateTest {
         val view = mk.arange<Int>(10)[Slice(2, 8, 2)]
         assertEquals(mk.ndarray(mk[2, 4, 6, 8]), view.cat(emptyList()))
 
+        val dn = a.asDNArray()
+        assertEquals(dn, dn.cat(emptyList(), axis = 1))
+        val nd = mk.arange<Int>(8).reshape(2, 2, 1, 1, 2)
+        assertEquals(nd, nd.cat(emptyList(), axis = 1))
+
         assertFailsWith<IllegalArgumentException> { a.cat(emptyList(), axis = 2) }
     }
 
