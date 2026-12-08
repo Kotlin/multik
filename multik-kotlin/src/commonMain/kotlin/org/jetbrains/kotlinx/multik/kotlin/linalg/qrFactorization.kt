@@ -208,7 +208,8 @@ internal fun householderTransformComplexFloat(x: MultiArray<ComplexFloat, D2>): 
 
     val v = mk.zeros<ComplexFloat>(x.shape[0])
     v[0] = ComplexFloat.one
-    if (xnorm == 0f) {
+    // H = I only for a real alpha: a complex one still needs H to become the real beta, as in LAPACK zlarfg
+    if (xnorm == 0f && alpha.im == 0f) {
         return Pair(ComplexFloat.zero, v)
     }
     val beta = -(if (alpha.re >= 0) 1 else -1) * sqrt(alpha.re * alpha.re + alpha.im * alpha.im + xnorm * xnorm)
@@ -231,7 +232,8 @@ internal fun householderTransformComplexDouble(x: MultiArray<ComplexDouble, D2>)
 
     val v = mk.zeros<ComplexDouble>(x.shape[0])
     v[0] = ComplexDouble.one
-    if (xnorm == 0.0) {
+    // H = I only for a real alpha: a complex one still needs H to become the real beta, as in LAPACK zlarfg
+    if (xnorm == 0.0 && alpha.im == 0.0) {
         return Pair(ComplexDouble.zero, v)
     }
     val beta = -(if (alpha.re >= 0) 1 else -1) * sqrt(alpha.re * alpha.re + alpha.im * alpha.im + xnorm * xnorm)
