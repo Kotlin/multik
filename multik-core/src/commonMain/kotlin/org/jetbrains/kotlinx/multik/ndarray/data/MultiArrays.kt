@@ -223,8 +223,8 @@ public interface MultiArray<T, D : Dimension> {
      * Concatenates this array with a list of [other] arrays along the given [axis].
      *
      * @param other arrays to concatenate after this one, in order.
-     * @param axis the axis along which to concatenate (default 0).
-     * @return a new [NDArray] with combined size along [axis].
+     * @param axis the axis along which to concatenate (default 0). Supports negative indexing.
+     * @return a new [NDArray] with combined size along [axis]; a copy of this array if [other] is empty.
      * @throws IllegalArgumentException if [axis] is out of bounds or shapes are incompatible.
      */
     public fun cat(other: List<MultiArray<T, D>>, axis: Int = 0): NDArray<T, D>

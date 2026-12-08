@@ -240,10 +240,12 @@ public class NDArray<T, D : Dimension> constructor(
     override fun cat(other: List<MultiArray<T, D>>, axis: Int): NDArray<T, D> {
         val actualAxis = actualAxis(axis)
         require(actualAxis in 0 until dim.d) { "Axis $axis is out of bounds for array of dimension $dim" }
-        val arr = other.first()
-        require(
-            this.shape.withIndex()
-                .all { it.index == axis || it.value == arr.shape[it.index] }) { "All dimensions of input arrays for the concatenation axis must match exactly." }
+        if (other.isEmpty()) return deepCopy()
+        for (arr in other) {
+            require(arr.shape.size == shape.size && shape.indices.all { it == actualAxis || arr.shape[it] == shape[it] }) {
+                "Cannot concatenate arrays of shapes ${shape.contentToString()} and ${arr.shape.contentToString()} along axis $axis."
+            }
+        }
         val newShape = this.shape.copyOf()
         newShape[actualAxis] = this.shape[actualAxis] + other.sumOf { it.shape[actualAxis] }
         val newSize = this.size + other.sumOf { it.size }

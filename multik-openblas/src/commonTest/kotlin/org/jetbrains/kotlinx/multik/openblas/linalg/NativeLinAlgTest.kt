@@ -15,21 +15,36 @@ import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
+import org.jetbrains.kotlinx.multik.ndarray.complex.conj
 import org.jetbrains.kotlinx.multik.ndarray.complex.i
+import org.jetbrains.kotlinx.multik.ndarray.complex.im
 import org.jetbrains.kotlinx.multik.ndarray.complex.plus
+import org.jetbrains.kotlinx.multik.ndarray.data.D1
+import org.jetbrains.kotlinx.multik.ndarray.data.D1Array
+import org.jetbrains.kotlinx.multik.ndarray.data.D2
+import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
+import org.jetbrains.kotlinx.multik.ndarray.data.Dimension
+import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
+import org.jetbrains.kotlinx.multik.ndarray.data.NDArray
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.data.rangeTo
 import org.jetbrains.kotlinx.multik.ndarray.data.set
+import org.jetbrains.kotlinx.multik.ndarray.operations.all
 import org.jetbrains.kotlinx.multik.ndarray.operations.minus
+import org.jetbrains.kotlinx.multik.ndarray.operations.toList
 import org.jetbrains.kotlinx.multik.openblas.NativeTestBase
 import org.jetbrains.kotlinx.multik.openblas.assertComplexFloatingNDArray
 import org.jetbrains.kotlinx.multik.openblas.assertFloatingComplexNumber
 import org.jetbrains.kotlinx.multik.openblas.assertFloatingNDArray
 import org.jetbrains.kotlinx.multik.openblas.assertFloatingNumber
+import kotlin.math.abs
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.test.Ignore
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class NativeLinAlgTest : NativeTestBase() {
 
@@ -113,7 +128,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#282](https://github.com/Kotlin/multik/issues/282)
     fun `matrix-matrix dot test ComplexDouble`() {
         val expected = mk.ndarray(
             mk[mk[ComplexDouble(-11.0, 79.0), ComplexDouble(-7.0, 59.0), ComplexDouble(-3.0, +39.0)],
@@ -136,7 +150,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#283](https://github.com/Kotlin/multik/issues/283)
     fun `matrix-matrix dot test ComplexFloat`() {
         val expected = mk.ndarray(
             mk[mk[ComplexFloat(-11.0, 79.0), ComplexFloat(-7.0, 59.0), ComplexFloat(-3.0, +39.0)],
@@ -156,6 +169,25 @@ class NativeLinAlgTest : NativeTestBase() {
 
         val actual = NativeLinAlg.dot(matrix1, matrix2)
         assertComplexFloatingNDArray(expected, actual, 1e-4f)
+    }
+
+    @Test
+    fun testDotOfComplexWithZeroImaginaryParts() {
+        val d = ComplexDouble(1 / sqrt(2.0), 0.0)
+        val matrixD = mk.ndarray(mk[mk[d, -d], mk[-d, -d]])
+        val productD = NativeLinAlg.dot(matrixD, matrixD.transpose().conj())
+        val vectorProductD = NativeLinAlg.dot(matrixD, mk.ndarray(mk[d, d]))
+        assertComplexFloatingNDArray(mk.identity(2), productD)
+        assertComplexFloatingNDArray(mk.ndarray(mk[ComplexDouble.zero, -ComplexDouble.one]), vectorProductD)
+        assertTrue(productD.im.all { it == 0.0 } && vectorProductD.im.all { it == 0.0 }, "$productD, $vectorProductD")
+
+        val f = ComplexFloat(1 / sqrt(2f), 0f)
+        val matrixF = mk.ndarray(mk[mk[f, -f], mk[-f, -f]])
+        val productF = NativeLinAlg.dot(matrixF, matrixF.transpose().conj())
+        val vectorProductF = NativeLinAlg.dot(matrixF, mk.ndarray(mk[f, f]))
+        assertComplexFloatingNDArray(mk.identity(2), productF)
+        assertComplexFloatingNDArray(mk.ndarray(mk[ComplexFloat.zero, -ComplexFloat.one]), vectorProductF)
+        assertTrue(productF.im.all { it == 0f } && vectorProductF.im.all { it == 0f }, "$productF, $vectorProductF")
     }
 
     @Test
@@ -243,7 +275,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#284](https://github.com/Kotlin/multik/issues/284)
     fun `matrix-vector dot test ComplexDouble`() {
         val matrix = mk.ndarray(
             mk[mk[ComplexDouble(1, 2), ComplexDouble(3, 4)],
@@ -260,7 +291,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#285](https://github.com/Kotlin/multik/issues/285)
     fun `matrix-vector dot test ComplexFloat`() {
         val matrix = mk.ndarray(
             mk[mk[ComplexFloat(1, 2), ComplexFloat(3, 4)],
@@ -322,6 +352,136 @@ class NativeLinAlgTest : NativeTestBase() {
         assertFloatingComplexNumber(0.17520206558121712 + 4.552420480555579.i, actual)
     }
 
+    // --- Dot: views ---
+
+    @Test
+    fun testDotOfD3Slices() {
+        val a = mk.ndarray(mk[mk[mk[1.0], mk[0.0]], mk[mk[2.0], mk[3.0]]])
+
+        assertFloatingNDArray(mk.ndarray(mk[mk[1.0, 0.0], mk[0.0, 0.0]]), NativeLinAlg.dot(a[0], a[0].transpose()))
+        assertFloatingNDArray(mk.ndarray(mk[mk[4.0, 6.0], mk[6.0, 9.0]]), NativeLinAlg.dot(a[1], a[1].transpose()))
+    }
+
+    @Test
+    fun testDotOfTransposedMatrixAndVector() {
+        val wide = mk.ndarray(mk[mk[1.0, 2.0, 3.0], mk[4.0, 5.0, 6.0]])
+        val tall = mk.ndarray(mk[mk[1.0, 4.0], mk[2.0, 5.0], mk[3.0, 6.0]])
+
+        assertFloatingNDArray(mk.ndarray(mk[41.0, 52.0, 63.0]), NativeLinAlg.dot(wide.transpose(), mk.ndarray(mk[1.0, 10.0])))
+        assertFloatingNDArray(mk.ndarray(mk[321.0, 654.0]), NativeLinAlg.dot(tall.transpose(), mk.ndarray(mk[1.0, 10.0, 100.0])))
+    }
+
+    @Test
+    fun testDotOfViewsFloat() {
+        assertMatrixDotOfViews({ rows, cols -> data.getFloatM(rows, cols) }, { a, b -> NativeLinAlg.dot(a, b) }, 1e-4)
+        assertMatrixVectorDotOfViews(
+            { rows, cols -> data.getFloatM(rows, cols) }, data::getFloatV, { a, b -> NativeLinAlg.dot(a, b) }, 1e-4
+        )
+    }
+
+    @Test
+    fun testDotOfViewsDouble() {
+        assertMatrixDotOfViews({ rows, cols -> data.getDoubleM(rows, cols) }, { a, b -> NativeLinAlg.dot(a, b) }, 1e-10)
+        assertMatrixVectorDotOfViews(
+            { rows, cols -> data.getDoubleM(rows, cols) }, data::getDoubleV, { a, b -> NativeLinAlg.dot(a, b) }, 1e-10
+        )
+    }
+
+    @Test
+    fun testDotOfViewsComplexFloat() {
+        assertMatrixDotOfViews({ rows, cols -> data.getComplexFloatM(rows, cols) }, { a, b -> NativeLinAlg.dot(a, b) }, 1e-4)
+        assertMatrixVectorDotOfViews(
+            { rows, cols -> data.getComplexFloatM(rows, cols) }, data::getComplexFloatV, { a, b -> NativeLinAlg.dot(a, b) }, 1e-4
+        )
+    }
+
+    @Test
+    fun testDotOfViewsComplexDouble() {
+        assertMatrixDotOfViews({ rows, cols -> data.getComplexDoubleM(rows, cols) }, { a, b -> NativeLinAlg.dot(a, b) }, 1e-10)
+        assertMatrixVectorDotOfViews(
+            { rows, cols -> data.getComplexDoubleM(rows, cols) }, data::getComplexDoubleV, { a, b -> NativeLinAlg.dot(a, b) }, 1e-10
+        )
+    }
+
+    @Test
+    fun testDotOfComplexVectorViews() {
+        val f = data.getComplexFloatM(5, 5)
+        assertFloatingComplexNumber(
+            NativeLinAlg.dot(f[2].deepCopy(), f[0..4, 3].deepCopy()), NativeLinAlg.dot(f[2], f[0..4, 3]), 1e-5f
+        )
+        val d = data.getComplexDoubleM(5, 5)
+        assertFloatingComplexNumber(NativeLinAlg.dot(d[2].deepCopy(), d[0..4, 3].deepCopy()), NativeLinAlg.dot(d[2], d[0..4, 3]))
+    }
+
+    /**
+     * Views that BLAS reads in place, in place as transposed, or only from a copy.
+     * Several have an axis of length 1, whose stride is smaller than BLAS accepts for that axis.
+     */
+    private fun <T> views(matrix: (rows: Int, cols: Int) -> D2Array<T>): Map<String, MultiArray<T, D2>> {
+        val a = matrix(6, 8)
+        val cube = matrix(12, 5).reshape(3, 4, 5)
+        val columns = matrix(8, 1).reshape(2, 4, 1)
+        return mapOf(
+            "transposed" to a.transpose(),
+            "block" to a[1..4, 2..6],
+            "transposed block" to a[1..4, 2..6].transpose(),
+            "stepped" to a[0..5..2, 0..7..3],
+            "row" to a[2..2, 0..7],
+            "transposed row" to a[2..2, 0..7].transpose(),
+            "stepped row" to a[1..1, 0..7..2],
+            "column" to a[0..5, 3..3],
+            "transposed column" to a[0..5, 3..3].transpose(),
+            "3D slice" to cube[1],
+            "transposed 3D slice" to cube[1].transpose(),
+            "3D slice with one column" to columns[1],
+            "transposed 3D slice with one column" to columns[1].transpose(),
+        )
+    }
+
+    /** Checks that a product with a view equals the product with its packed copy. */
+    private fun <T> assertMatrixDotOfViews(
+        matrix: (rows: Int, cols: Int) -> D2Array<T>,
+        dot: (MultiArray<T, D2>, MultiArray<T, D2>) -> NDArray<T, D2>,
+        epsilon: Double,
+    ) {
+        for ((name, view) in views(matrix)) {
+            val (rows, cols) = view.shape
+            val copy = view.deepCopy()
+            val left = matrix(3, rows)
+            val right = matrix(cols, 3)
+            assertCloseTo(dot(copy, right), dot(view, right), epsilon, "$name dot matrix")
+            assertCloseTo(dot(left, copy), dot(left, view), epsilon, "matrix dot $name")
+            assertCloseTo(dot(copy, copy.transpose().deepCopy()), dot(view, view.transpose()), epsilon, "$name dot its transpose")
+        }
+    }
+
+    private fun <T> assertMatrixVectorDotOfViews(
+        matrix: (rows: Int, cols: Int) -> D2Array<T>,
+        vector: (size: Int) -> D1Array<T>,
+        dot: (MultiArray<T, D2>, MultiArray<T, D1>) -> NDArray<T, D1>,
+        epsilon: Double,
+    ) {
+        for ((name, view) in views(matrix)) {
+            val x = vector(view.shape[1])
+            assertCloseTo(dot(view.deepCopy(), x), dot(view, x), epsilon, "$name dot vector")
+        }
+    }
+
+    private fun <T, D : Dimension> assertCloseTo(
+        expected: NDArray<T, D>, actual: NDArray<T, D>, epsilon: Double, message: String
+    ) {
+        assertContentEquals(expected.shape, actual.shape, message)
+        val difference = expected.toList().zip(actual.toList()).maxOf { (e, a) -> distance(e, a) }
+        assertTrue(difference <= epsilon, "$message: expected <$expected>, actual <$actual>")
+    }
+
+    private fun distance(a: Any?, b: Any?): Double = when {
+        a is ComplexFloat && b is ComplexFloat -> (a - b).abs().toDouble()
+        a is ComplexDouble && b is ComplexDouble -> (a - b).abs()
+        a is Number && b is Number -> abs(a.toDouble() - b.toDouble())
+        else -> error("Cannot compare $a and $b")
+    }
+
     // --- Inverse ---
 
     @Test
@@ -341,7 +501,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#286](https://github.com/Kotlin/multik/issues/286)
     fun `compute inverse matrix of complex float`() {
         val a = data.getComplexFloatM(84)
         val ainv = NativeLinAlg.inv(a)
@@ -350,7 +509,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#287](https://github.com/Kotlin/multik/issues/287)
     fun `compute inverse matrix of complex double`() {
         val a = data.getComplexDoubleM(83)
         val ainv = NativeLinAlg.inv(a)
@@ -381,7 +539,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#288](https://github.com/Kotlin/multik/issues/288)
     fun `qr decomposition ComplexDouble`() {
         val a = data.getComplexDoubleM(4, 3)
         val (q, r) = NativeLinAlgEx.qrC(a)
@@ -413,7 +570,6 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
-    @Ignore // [#289](https://github.com/Kotlin/multik/issues/289)
     fun `plu decomposition ComplexDouble`() {
         val a = data.getComplexDoubleM(4)
         val (p, l, u) = NativeLinAlgEx.pluC(a)

@@ -23,8 +23,8 @@ import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.data.initMemoryView
 import org.jetbrains.kotlinx.multik.ndarray.data.set
 import org.jetbrains.kotlinx.multik.ndarray.operations.CopyStrategy
-import org.jetbrains.kotlinx.multik.ndarray.operations.isTransposed
 import org.jetbrains.kotlinx.multik.ndarray.operations.toType
+import kotlin.math.max
 import kotlin.math.min
 
 internal object NativeLinAlgEx : LinAlgEx {
@@ -331,14 +331,8 @@ internal object NativeLinAlgEx : LinAlgEx {
         val k = a.shape[1]
         val n = b.shape[1]
 
-        val transA = a.isTransposed()
-        val transB = b.isTransposed()
-
-        val aN = if (transA || a.strides[1] == 1) a else a.deepCopy()
-        val bN = if (transB || b.strides[1] == 1) b else b.deepCopy()
-
-        val lda = if (transA) m else aN.strides[0]
-        val ldb = if (transB) k else bN.strides[0]
+        val (aN, transA, lda) = a.toBlasMatrix()
+        val (bN, transB, ldb) = b.toBlasMatrix()
 
         val cView = initMemoryView<T>(size, a.dtype)
 
@@ -355,13 +349,13 @@ internal object NativeLinAlgEx : LinAlgEx {
                 )
             DataType.ComplexFloatDataType ->
                 JniLinAlg.dotMMC(
-                    transA, aN.offset, aN.data.getFloatArray(), m, k, lda,
-                    transB, bN.offset, bN.data.getFloatArray(), n, ldb, cView.getFloatArray()
+                    transA, aN.flatOffset, aN.data.getFloatArray(), m, k, lda,
+                    transB, bN.flatOffset, bN.data.getFloatArray(), n, ldb, cView.getFloatArray()
                 )
             DataType.ComplexDoubleDataType ->
                 JniLinAlg.dotMMC(
-                    transA, aN.offset, aN.data.getDoubleArray(), m, k, lda,
-                    transB, bN.offset, bN.data.getDoubleArray(), n, ldb, cView.getDoubleArray()
+                    transA, aN.flatOffset, aN.data.getDoubleArray(), m, k, lda,
+                    transB, bN.flatOffset, bN.data.getDoubleArray(), n, ldb, cView.getDoubleArray()
                 )
             else -> throw UnsupportedOperationException("`dot` of two matrices is not supported for ${a.dtype.name}.")
         }
@@ -383,32 +377,32 @@ internal object NativeLinAlgEx : LinAlgEx {
         val m = a.shape[0]
         val n = a.shape[1]
 
-        val transA = a.isTransposed()
-        val aN = if (transA || a.strides[1] == 1) a else a.deepCopy()
-        val lda = if (transA) m else aN.strides[0]
+        val (aN, transA, lda) = a.toBlasMatrix()
+        val rows = if (transA) n else m
+        val cols = if (transA) m else n
 
         val cView = initMemoryView<T>(size, a.dtype)
 
         when (a.dtype) {
             DataType.FloatDataType ->
                 JniLinAlg.dotMV(
-                    transA, aN.offset, aN.data.getFloatArray(), m, n, lda,
+                    transA, aN.offset, aN.data.getFloatArray(), rows, cols, lda,
                     b.offset, b.data.getFloatArray(), b.strides[0], cView.getFloatArray()
                 )
             DataType.DoubleDataType ->
                 JniLinAlg.dotMV(
-                    transA, aN.offset, aN.data.getDoubleArray(), m, n, lda,
+                    transA, aN.offset, aN.data.getDoubleArray(), rows, cols, lda,
                     b.offset, b.data.getDoubleArray(), b.strides[0], cView.getDoubleArray()
                 )
             DataType.ComplexFloatDataType ->
                 JniLinAlg.dotMVC(
-                    transA, aN.offset, aN.data.getFloatArray(), m, n, lda,
-                    b.offset, b.data.getFloatArray(), b.strides[0], cView.getFloatArray()
+                    transA, aN.flatOffset, aN.data.getFloatArray(), rows, cols, lda,
+                    b.flatOffset, b.data.getFloatArray(), b.strides[0], cView.getFloatArray()
                 )
             DataType.ComplexDoubleDataType ->
                 JniLinAlg.dotMVC(
-                    transA, aN.offset, aN.data.getDoubleArray(), m, n, lda,
-                    b.offset, b.data.getDoubleArray(), b.strides[0], cView.getDoubleArray()
+                    transA, aN.flatOffset, aN.data.getDoubleArray(), rows, cols, lda,
+                    b.flatOffset, b.data.getDoubleArray(), b.strides[0], cView.getDoubleArray()
                 )
             else -> throw UnsupportedOperationException("`dot` of a matrix and a vector is not supported for ${a.dtype.name}.")
         }
@@ -433,9 +427,9 @@ internal object NativeLinAlgEx : LinAlgEx {
 
         return when (a.dtype) {
             DataType.ComplexFloatDataType ->
-                JniLinAlg.dotVVC(a.size, a.offset, a.data.getFloatArray(), a.strides[0], b.offset, b.data.getFloatArray(), b.strides[0])
+                JniLinAlg.dotVVC(a.size, a.flatOffset, a.data.getFloatArray(), a.strides[0], b.flatOffset, b.data.getFloatArray(), b.strides[0])
             DataType.ComplexDoubleDataType ->
-                JniLinAlg.dotVVC(a.size, a.offset, a.data.getDoubleArray(), a.strides[0], b.offset, b.data.getDoubleArray(), b.strides[0])
+                JniLinAlg.dotVVC(a.size, a.flatOffset, a.data.getDoubleArray(), a.strides[0], b.flatOffset, b.data.getDoubleArray(), b.strides[0])
             else -> throw UnsupportedOperationException("`dot` of two complex vectors is not supported for ${a.dtype.name}.")
         } as T
     }
@@ -447,6 +441,45 @@ private fun requireDotShape(aShape: IntArray, bShape: IntArray) = require(aShape
         "${bShape.joinToString(prefix = "(", postfix = ")")} not aligned: " +
         "${aShape[1]} (dim 1) != ${bShape[0]} (dim 0)"
 }
+
+/**
+ * A matrix as BLAS reads it: row-major from the offset of [array], [ld] elements apart from row to row,
+ * and transposed if [trans] is set.
+ */
+private data class BlasMatrix<T>(val array: MultiArray<T, D2>, val trans: Boolean, val ld: Int) {
+    init {
+        // BLAS does not fail on a smaller ld: it prints to stderr and leaves the result unwritten.
+        val rowLength = if (trans) array.shape[0] else array.shape[1]
+        check(ld >= max(rowLength, 1)) { "BLAS leading dimension $ld is less than the row length $rowLength." }
+    }
+}
+
+/**
+ * Lays this matrix out for BLAS: in place when its strides allow it, as a packed copy otherwise.
+ *
+ * BLAS needs unit stride along one axis and, along the other, a stride no less than the length of the unit-stride axis.
+ * The stride of an axis of length 1 is never used, so it is not checked: such an axis, as in `a[0]` of a 3D array
+ * or in a single column, may have a stride smaller than BLAS accepts.
+ */
+private fun <T> MultiArray<T, D2>.toBlasMatrix(): BlasMatrix<T> {
+    val (rows, cols) = shape
+    val (rowStride, colStride) = strides
+    return when {
+        (cols == 1 || colStride == 1) && (rows == 1 || rowStride >= max(cols, 1)) ->
+            BlasMatrix(this, trans = false, ld = if (rows == 1) max(cols, 1) else rowStride)
+
+        (rows == 1 || rowStride == 1) && (cols == 1 || colStride >= max(rows, 1)) ->
+            BlasMatrix(this, trans = true, ld = if (cols == 1) max(rows, 1) else colStride)
+
+        else -> BlasMatrix(deepCopy(), trans = false, ld = max(cols, 1))
+    }
+}
+
+/**
+ * Offset of this complex array in the flat array behind it, which holds the real and imaginary parts of each element
+ * in turn. BLAS takes a pointer to that flat array but counts strides in elements.
+ */
+private val MultiArray<*, *>.flatOffset: Int get() = 2 * offset
 
 
 internal fun requireSquare(shape: IntArray) = require(shape[0] == shape[1]) {
