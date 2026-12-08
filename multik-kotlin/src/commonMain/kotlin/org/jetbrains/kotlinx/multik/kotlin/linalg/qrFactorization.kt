@@ -2,7 +2,6 @@
 
 package org.jetbrains.kotlinx.multik.kotlin.linalg
 
-import org.jetbrains.kotlinx.multik.api.identity
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
@@ -20,135 +19,140 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sqrt
 
+/** Reduced QR of an m×n matrix: Q is m×k with orthonormal columns and R is k×n, where k = min(m, n). */
 internal fun qrDouble(mat: MultiArray<Double, D2>): Pair<D2Array<Double>, D2Array<Double>> {
-    var q = mk.identity<Double>(mat.shape[0]) // TODO shape q = m x n
-    val r = mat.deepCopy() as D2Array<Double> // TODO shape r = min(m, n) x n
-    for (i in 0 until min(mat.shape[0], mat.shape[1])) {
-        val (tau, v) = householderTransformDouble(r[i until r.shape[0], i until r.shape[1]] as D2Array<Double>)
-        val appliedR = applyHouseholderDouble(r[i until r.shape[0], i until r.shape[1]] as D2Array<Double>, tau, v)
-        for (d0 in i until r.shape[0]) {
-            for (d1 in i until r.shape[1]) {
-                r[d0, d1] = appliedR[d0 - i, d1 - i]
+    val (m, n) = mat.shape
+    val k = min(m, n)
+    val a = mat.deepCopy() as D2Array<Double>
+    val reflectors = ArrayList<Pair<Double, D1Array<Double>>>(k)
+    for (i in 0 until k) {
+        val (tau, v) = householderTransformDouble(a[i until m, i until n] as D2Array<Double>)
+        val applied = applyHouseholderDouble(a[i until m, i until n] as D2Array<Double>, tau, v)
+        for (d0 in i until m) {
+            for (d1 in i until n) {
+                a[d0, d1] = applied[d0 - i, d1 - i]
             }
         }
-        q = q.transpose()
-        val appliedQ = applyHouseholderDouble(q[i until q.shape[0], 0 until q.shape[1]] as D2Array<Double>, tau, v)
-        for (d0 in i until q.shape[0]) {
-            for (d1 in 0 until q.shape[1]) {
-                q[d0, d1] = appliedQ[d0 - i, d1]
-            }
-        }
-        q = q.transpose()
+        reflectors.add(tau to v)
     }
-    return Pair(q, r)
+
+    val q = mk.zeros<Double>(m, k)
+    for (i in 0 until k) q[i, i] = 1.0
+    for (i in k - 1 downTo 0) {
+        val (tau, v) = reflectors[i]
+        val applied = applyHouseholderDouble(q[i until m, i until k] as D2Array<Double>, tau, v)
+        for (d0 in i until m) {
+            for (d1 in i until k) {
+                q[d0, d1] = applied[d0 - i, d1 - i]
+            }
+        }
+    }
+    return Pair(q, upperTrapezoid(a, k))
 }
 
+/** Reduced QR of an m×n matrix: Q is m×k with orthonormal columns and R is k×n, where k = min(m, n). */
 internal fun qrFloat(mat: MultiArray<Float, D2>): Pair<D2Array<Float>, D2Array<Float>> {
-    var q = mk.identity<Float>(mat.shape[0])
-    val r = mat.deepCopy() as D2Array<Float>
-    for (i in 0 until min(mat.shape[0], mat.shape[1])) {
-        val (tau, v) = householderTransformFloat(r[i until r.shape[0], i until r.shape[1]] as D2Array<Float>)
-        val appliedR = applyHouseholderFloat(r[i until r.shape[0], i until r.shape[1]] as D2Array<Float>, tau, v)
-        for (d0 in i until r.shape[0]) {
-            for (d1 in i until r.shape[1]) {
-                r[d0, d1] = appliedR[d0 - i, d1 - i]
+    val (m, n) = mat.shape
+    val k = min(m, n)
+    val a = mat.deepCopy() as D2Array<Float>
+    val reflectors = ArrayList<Pair<Float, D1Array<Float>>>(k)
+    for (i in 0 until k) {
+        val (tau, v) = householderTransformFloat(a[i until m, i until n] as D2Array<Float>)
+        val applied = applyHouseholderFloat(a[i until m, i until n] as D2Array<Float>, tau, v)
+        for (d0 in i until m) {
+            for (d1 in i until n) {
+                a[d0, d1] = applied[d0 - i, d1 - i]
             }
         }
-        q = q.transpose()
-        val appliedQ = applyHouseholderFloat(q[i until q.shape[0], 0 until q.shape[1]] as D2Array<Float>, tau, v)
-        for (d0 in i until q.shape[0]) {
-            for (d1 in 0 until q.shape[1]) {
-                q[d0, d1] = appliedQ[d0 - i, d1]
-            }
-        }
-        q = q.transpose()
+        reflectors.add(tau to v)
     }
-    return Pair(q, r)
+
+    val q = mk.zeros<Float>(m, k)
+    for (i in 0 until k) q[i, i] = 1f
+    for (i in k - 1 downTo 0) {
+        val (tau, v) = reflectors[i]
+        val applied = applyHouseholderFloat(q[i until m, i until k] as D2Array<Float>, tau, v)
+        for (d0 in i until m) {
+            for (d1 in i until k) {
+                q[d0, d1] = applied[d0 - i, d1 - i]
+            }
+        }
+    }
+    return Pair(q, upperTrapezoid(a, k))
 }
 
+/** Reduced QR of an m×n matrix: Q is m×k with orthonormal columns and R is k×n, where k = min(m, n). */
 internal fun qrComplexFloat(mat: MultiArray<ComplexFloat, D2>): Pair<D2Array<ComplexFloat>, D2Array<ComplexFloat>> {
-    var q = mk.identity<ComplexFloat>(mat.shape[0])
-    val r = mat.deepCopy() as D2Array<ComplexFloat>
-
-    for (i in 0 until min(mat.shape[0], mat.shape[1])) {
-        val (tau, v) = householderTransformComplexFloat(r[i until r.shape[0], i until r.shape[1]])
-        val appliedR = applyHouseholderComplexFloat(r[i until r.shape[0], i until r.shape[1]] as D2Array<ComplexFloat>, tau, v)
-
-        for (d0 in i until r.shape[0]) {
-            for (d1 in i until r.shape[1]) {
-                r[d0, d1] = appliedR[d0 - i, d1 - i]
+    val (m, n) = mat.shape
+    val k = min(m, n)
+    val a = mat.deepCopy() as D2Array<ComplexFloat>
+    val reflectors = ArrayList<Pair<ComplexFloat, D1Array<ComplexFloat>>>(k)
+    for (i in 0 until k) {
+        val (tau, v) = householderTransformComplexFloat(a[i until m, i until n])
+        val applied = applyHouseholderComplexFloat(a[i until m, i until n], tau, v)
+        for (d0 in i until m) {
+            for (d1 in i until n) {
+                a[d0, d1] = applied[d0 - i, d1 - i]
             }
         }
-        q = q.transpose()
-        for (i1 in 0 until q.shape[0]) {
-            for (j1 in 0 until q.shape[1]) {
-                q[i1, j1] = q[i1, j1].conjugate()
-            }
-        }
+        reflectors.add(tau to v)
+    }
 
-        val appliedQ = applyHouseholderComplexFloat(q[i until q.shape[0], 0 until q.shape[1]] as D2Array<ComplexFloat>, tau, v)
-        for (d0 in i until q.shape[0]) {
-            for (d1 in 0 until q.shape[1]) {
-                q[d0, d1] = appliedQ[d0 - i, d1]
-            }
-        }
-        q = q.transpose()
-        for (i1 in 0 until q.shape[0]) {
-            for (j1 in 0 until q.shape[1]) {
-                q[i1, j1] = q[i1, j1].conjugate()
+    val q = mk.zeros<ComplexFloat>(m, k)
+    for (i in 0 until k) q[i, i] = ComplexFloat.one
+    for (i in k - 1 downTo 0) {
+        val (tau, v) = reflectors[i]
+        val applied = applyHouseholderComplexFloat(q[i until m, i until k], tau.conjugate(), v)
+        for (d0 in i until m) {
+            for (d1 in i until k) {
+                q[d0, d1] = applied[d0 - i, d1 - i]
             }
         }
     }
-
-    for (i in 1 until q.shape[0]) {
-        for (j in 0 until i) {
-            r[i, j] = ComplexFloat.zero
-        }
-    }
-
-    return Pair(q, r)
+    return Pair(q, upperTrapezoid(a, k))
 }
 
+/** Reduced QR of an m×n matrix: Q is m×k with orthonormal columns and R is k×n, where k = min(m, n). */
 internal fun qrComplexDouble(mat: MultiArray<ComplexDouble, D2>): Pair<D2Array<ComplexDouble>, D2Array<ComplexDouble>> {
+    val (m, n) = mat.shape
+    val k = min(m, n)
+    val a = mat.deepCopy() as D2Array<ComplexDouble>
+    val reflectors = ArrayList<Pair<ComplexDouble, D1Array<ComplexDouble>>>(k)
+    for (i in 0 until k) {
+        val (tau, v) = householderTransformComplexDouble(a[i until m, i until n])
+        val applied = applyHouseholderComplexDouble(a[i until m, i until n], tau, v)
+        for (d0 in i until m) {
+            for (d1 in i until n) {
+                a[d0, d1] = applied[d0 - i, d1 - i]
+            }
+        }
+        reflectors.add(tau to v)
+    }
 
-    var q = mk.identity<ComplexDouble>(mat.shape[0])
-    val r = mat.deepCopy() as D2Array<ComplexDouble>
-    for (i in 0 until min(mat.shape[0], mat.shape[1])) {
-        val (tau, v) = householderTransformComplexDouble(r[i until r.shape[0], i until r.shape[1]] as D2Array<ComplexDouble>)
-        val appliedR = applyHouseholderComplexDouble(r[i until r.shape[0], i until r.shape[1]] as D2Array<ComplexDouble>, tau, v)
-        for (d0 in i until r.shape[0]) {
-            for (d1 in i until r.shape[1]) {
-                r[d0, d1] = appliedR[d0 - i, d1 - i]
-            }
-        }
-        q = q.transpose()
-        for (i1 in 0 until q.shape[0]) {
-            for (j1 in 0 until q.shape[1]) {
-                q[i1, j1] = q[i1, j1].conjugate()
-            }
-        }
-
-        val appliedQ = applyHouseholderComplexDouble(q[i until q.shape[0], 0 until q.shape[1]] as D2Array<ComplexDouble>, tau, v)
-        for (d0 in i until q.shape[0]) {
-            for (d1 in 0 until q.shape[1]) {
-                q[d0, d1] = appliedQ[d0 - i, d1]
-            }
-        }
-        q = q.transpose()
-        for (i1 in 0 until q.shape[0]) {
-            for (j1 in 0 until q.shape[1]) {
-                q[i1, j1] = q[i1, j1].conjugate()
+    val q = mk.zeros<ComplexDouble>(m, k)
+    for (i in 0 until k) q[i, i] = ComplexDouble.one
+    for (i in k - 1 downTo 0) {
+        val (tau, v) = reflectors[i]
+        val applied = applyHouseholderComplexDouble(q[i until m, i until k], tau.conjugate(), v)
+        for (d0 in i until m) {
+            for (d1 in i until k) {
+                q[d0, d1] = applied[d0 - i, d1 - i]
             }
         }
     }
+    return Pair(q, upperTrapezoid(a, k))
+}
 
-    for (i in 1 until q.shape[0]) {
-        for (j in 0 until i) {
-            r[i, j] = ComplexDouble.zero
+/** The first [k] rows of [a] with zeros below the diagonal. */
+private fun <T> upperTrapezoid(a: D2Array<T>, k: Int): D2Array<T> {
+    val n = a.shape[1]
+    val r = mk.zeros<T, D2>(intArrayOf(k, n), a.dtype)
+    for (i in 0 until k) {
+        for (j in i until n) {
+            r[i, j] = a[i, j]
         }
     }
-
-    return Pair(q, r)
+    return r
 }
 
 internal fun householderTransformDouble(x: D2Array<Double>): Pair<Double, D1Array<Double>> {

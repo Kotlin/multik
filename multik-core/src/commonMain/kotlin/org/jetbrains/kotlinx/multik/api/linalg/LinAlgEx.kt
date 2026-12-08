@@ -4,7 +4,13 @@ import org.jetbrains.kotlinx.multik.api.ExperimentalMultikApi
 import org.jetbrains.kotlinx.multik.ndarray.complex.Complex
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
-import org.jetbrains.kotlinx.multik.ndarray.data.*
+import org.jetbrains.kotlinx.multik.ndarray.data.D1
+import org.jetbrains.kotlinx.multik.ndarray.data.D1Array
+import org.jetbrains.kotlinx.multik.ndarray.data.D2
+import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
+import org.jetbrains.kotlinx.multik.ndarray.data.Dim2
+import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
+import org.jetbrains.kotlinx.multik.ndarray.data.NDArray
 
 /**
  * Extended linear algebra operations interface providing type-specific overloads.
@@ -98,26 +104,35 @@ public interface LinAlgEx {
     // ---- QR decomposition ----
 
     /**
-     * Computes the QR decomposition of a numeric matrix into orthogonal **Q** and upper-triangular **R**.
+     * Computes the reduced QR decomposition **A = QR** of a numeric matrix in double precision.
      *
-     * @param mat the input matrix.
-     * @return a [Pair] of (Q, R) as double-precision [D2Array]s.
+     * **Q** has orthonormal columns and **R** is upper-triangular. For an m × n matrix and k = min(m, n),
+     * Q is m × k and R is k × n.
+     *
+     * @param mat the input matrix (m × n).
+     * @return a [Pair] of new double-precision [D2Array]s (Q, R): Q is m × k, R is k × n.
      */
     public fun <T : Number> qr(mat: MultiArray<T, D2>): Pair<D2Array<Double>, D2Array<Double>>
 
     /**
-     * Computes the QR decomposition of a float matrix, preserving single precision.
+     * Computes the reduced QR decomposition **A = QR** of a float matrix, preserving single precision.
      *
-     * @param mat the input matrix.
-     * @return a [Pair] of (Q, R) as float [D2Array]s.
+     * **Q** has orthonormal columns and **R** is upper-triangular. For an m × n matrix and k = min(m, n),
+     * Q is m × k and R is k × n.
+     *
+     * @param mat the input matrix (m × n).
+     * @return a [Pair] of new float [D2Array]s (Q, R): Q is m × k, R is k × n.
      */
     public fun qrF(mat: MultiArray<Float, D2>): Pair<D2Array<Float>, D2Array<Float>>
 
     /**
-     * Computes the QR decomposition of a complex matrix.
+     * Computes the reduced QR decomposition **A = QR** of a complex matrix.
      *
-     * @param mat the input matrix.
-     * @return a [Pair] of (Q, R) as complex [D2Array]s.
+     * **Q** has orthonormal columns (**Q^H * Q = I**) and **R** is upper-triangular. For an m × n matrix and
+     * k = min(m, n), Q is m × k and R is k × n.
+     *
+     * @param mat the input matrix (m × n).
+     * @return a [Pair] of new [D2Array]s (Q, R) of the input's complex type: Q is m × k, R is k × n.
      */
     public fun <T : Complex> qrC(mat: MultiArray<T, D2>): Pair<D2Array<T>, D2Array<T>>
 
