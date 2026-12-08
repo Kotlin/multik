@@ -451,6 +451,26 @@ class KELinAlgTest {
     }
 
     @Test
+    fun testQrComplexDoubleRealDiagonal() {
+        fun c(re: Double, im: Double = 0.0) = ComplexDouble(re, im)
+        for (s in listOf(1.0, 1e-200)) {
+            val (q, r) = KELinAlgEx.qrC(mk.ndarray(mk[mk[c(3 * s, 4 * s), c(5 * s)], mk[c(0.0), c(0.0, 4 * s)]]))
+            assertCloseComplex(mk.ndarray(mk[mk[c(-0.6, -0.8), c(0.0)], mk[c(0.0), c(0.0, -1.0)]]), q, 1e-12)
+            assertCloseComplex(mk.ndarray(mk[mk[c(-5.0), c(-3.0, 4.0)], mk[c(0.0), c(-4.0)]]), r.map { it / s }, 1e-12)
+        }
+    }
+
+    @Test
+    fun testQrComplexFloatRealDiagonal() {
+        fun c(re: Float, im: Float = 0f) = ComplexFloat(re, im)
+        for (s in listOf(1f, 1e-30f)) {
+            val (q, r) = KELinAlgEx.qrC(mk.ndarray(mk[mk[c(3 * s, 4 * s), c(5 * s)], mk[c(0f), c(0f, 4 * s)]]))
+            assertCloseComplex(mk.ndarray(mk[mk[c(-0.6f, -0.8f), c(0f)], mk[c(0f), c(0f, -1f)]]), q, 1e-5)
+            assertCloseComplex(mk.ndarray(mk[mk[c(-5f), c(-3f, 4f)], mk[c(0f), c(-4f)]]), r.map { it / s }, 1e-5)
+        }
+    }
+
+    @Test
     fun test_Schur_decomposition() {
         for (attempt in 0 until 5) {
 
