@@ -519,31 +519,31 @@ class NativeLinAlgTest : NativeTestBase() {
     // --- QR decomposition ---
 
     @Test
-    fun `qr decomposition D`() {
-        val a = data.getDoubleM(5, 4)
-        val (q, r) = NativeLinAlgEx.qr(a)
-
-        // Verify Q*R = A
-        assertFloatingNDArray(a, NativeLinAlgEx.dotMM(q, r), epsilon = 1e-6)
-        // Verify Q is orthogonal: Q^T * Q = I
-        assertFloatingNDArray(mk.identity(4), NativeLinAlgEx.dotMM(q.transpose(), q), epsilon = 1e-6)
+    fun testReducedQrDouble() {
+        val random = Random(216)
+        assertReducedQr({ m, n -> mk.d2array(m, n) { random.nextDouble() } }, 1e-10) { NativeLinAlgEx.qr(it) }
     }
 
     @Test
-    fun `qr decomposition F`() {
-        val a = data.getFloatM(5, 4)
-        val (q, r) = NativeLinAlgEx.qrF(a)
-
-        assertFloatingNDArray(a, NativeLinAlgEx.dotMM(q, r), epsilon = 1e-4f)
-        assertFloatingNDArray(mk.identity(4), NativeLinAlgEx.dotMM(q.transpose(), q), epsilon = 1e-4f)
+    fun testReducedQrFloat() {
+        val random = Random(216)
+        assertReducedQr({ m, n -> mk.d2array(m, n) { random.nextFloat() } }, 1e-4) { NativeLinAlgEx.qrF(it) }
     }
 
     @Test
-    fun `qr decomposition ComplexDouble`() {
-        val a = data.getComplexDoubleM(4, 3)
-        val (q, r) = NativeLinAlgEx.qrC(a)
+    fun testReducedQrComplexFloat() {
+        val random = Random(216)
+        assertReducedQr(
+            { m, n -> mk.d2array(m, n) { ComplexFloat(random.nextFloat(), random.nextFloat()) } }, 1e-4
+        ) { NativeLinAlgEx.qrC(it) }
+    }
 
-        assertComplexFloatingNDArray(a, NativeLinAlgEx.dotMMComplex(q, r), epsilon = 1e-6)
+    @Test
+    fun testReducedQrComplexDouble() {
+        val random = Random(216)
+        assertReducedQr(
+            { m, n -> mk.d2array(m, n) { ComplexDouble(random.nextDouble(), random.nextDouble()) } }, 1e-10
+        ) { NativeLinAlgEx.qrC(it) }
     }
 
     // --- PLU decomposition ---

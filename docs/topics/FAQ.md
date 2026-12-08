@@ -62,9 +62,7 @@ mk.setEngine(KEEngineType)     // Pure Kotlin engine
 mk.setEngine(NativeEngineType) // OpenBLAS native engine
 ```
 
-> Different engines may produce slightly different results for decompositions. For example,
-> `linalg.qr` returns a reduced decomposition with the native engine but a full decomposition
-> with the Kotlin engine.
+> Different engines may produce slightly different results for decompositions.
 > {style="note"}
 
 ### Why is the first Multik call slow?

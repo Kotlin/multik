@@ -16,7 +16,6 @@ import org.jetbrains.kotlinx.multik.kotlin.linalg.KELinAlgEx.solveC
 import org.jetbrains.kotlinx.multik.kotlin.linalg.conjTranspose
 import org.jetbrains.kotlinx.multik.kotlin.linalg.dotMatrixComplex
 import org.jetbrains.kotlinx.multik.kotlin.linalg.gramShmidtComplexDouble
-import org.jetbrains.kotlinx.multik.kotlin.linalg.qrComplexDouble
 import org.jetbrains.kotlinx.multik.kotlin.linalg.schurDecomposition
 import org.jetbrains.kotlinx.multik.kotlin.linalg.upperHessenbergDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.Complex
@@ -424,25 +423,31 @@ class KELinAlgTest {
 
 
     @Test
-    fun test_qr() {
-        val n = 100
-        val mat = getRandomMatrixComplexDouble(n, n)
-        val (q, r) = qrComplexDouble(mat)
+    fun testReducedQrDouble() {
+        val random = Random(216)
+        assertReducedQr({ m, n -> mk.d2array(m, n) { random.nextDouble() } }, 1e-10) { KELinAlgEx.qr(it) }
+    }
 
-        // assert decomposition is valid
-        assertCloseComplex(dotMatrixComplex(q, r), mat, 1e-5)
+    @Test
+    fun testReducedQrFloat() {
+        val random = Random(216)
+        assertReducedQr({ m, n -> mk.d2array(m, n) { random.nextFloat() } }, 1e-4) { KELinAlgEx.qrF(it) }
+    }
 
-        // assert q is unitary
-        assertCloseComplex(dotMatrixComplex(q, q.conjTranspose()), idComplexDouble(n), 1e-5)
+    @Test
+    fun testReducedQrComplexFloat() {
+        val random = Random(216)
+        assertReducedQr(
+            { m, n -> mk.d2array(m, n) { ComplexFloat(random.nextFloat(), random.nextFloat()) } }, 1e-4
+        ) { KELinAlgEx.qrC(it) }
+    }
 
-        // assert r is upper triangular
-        for (i in 1 until r.shape[0]) {
-            for (j in 0 until i) {
-                if(r[i, j] != ComplexDouble.zero) {
-                    assertEquals(r[i, j], ComplexDouble.zero)
-                }
-            }
-        }
+    @Test
+    fun testReducedQrComplexDouble() {
+        val random = Random(216)
+        assertReducedQr(
+            { m, n -> mk.d2array(m, n) { ComplexDouble(random.nextDouble(), random.nextDouble()) } }, 1e-10
+        ) { KELinAlgEx.qrC(it) }
     }
 
     @Test

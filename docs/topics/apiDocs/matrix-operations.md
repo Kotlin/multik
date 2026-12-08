@@ -91,8 +91,8 @@ val a3 = mk.linalg.pow(a, 3)
 
 ## QR decomposition
 
-Decomposes a matrix into an orthogonal matrix **Q** and an upper-triangular matrix **R** such that
-**A = QR**.
+Decomposes a matrix into **Q** with orthonormal columns and an upper-triangular **R** such that **A = QR**.
+The decomposition is reduced: for an m × n matrix and k = min(m, n), Q is m × k and R is k × n.
 
 ### Signatures
 
@@ -108,22 +108,22 @@ fun <T : Complex> LinAlg.qr(mat: MultiArray<T, D2>): Pair<D2Array<T>, D2Array<T>
 
 {id="qr-params"}
 
-| Parameter | Type                | Description   |
-|-----------|---------------------|---------------|
-| `mat`     | `MultiArray<T, D2>` | Input matrix. |
+| Parameter | Type                | Description          |
+|-----------|---------------------|----------------------|
+| `mat`     | `MultiArray<T, D2>` | Input matrix, m × n. |
 
-**Returns:** `Pair<Q, R>` where Q is orthogonal and R is upper-triangular.
+**Returns:** `Pair<Q, R>`, where Q (m × k) has orthonormal columns and R (k × n) is upper-triangular.
 
 ### Example
 
 {id="qr-example"}
 
 ```kotlin
-val a = mk.ndarray(mk[mk[1.0, 2.0], mk[3.0, 4.0]])
+val a = mk.ndarray(mk[mk[1.0, 2.0], mk[3.0, 4.0], mk[5.0, 6.0]])
 
 val (q, r) = mk.linalg.qr(a)
-// q: orthogonal matrix (Q^T * Q ≈ I)
-// r: upper-triangular matrix
+// q: 3×2, Q^T * Q ≈ I
+// r: 2×2, upper-triangular
 // a ≈ q dot r
 ```
 
