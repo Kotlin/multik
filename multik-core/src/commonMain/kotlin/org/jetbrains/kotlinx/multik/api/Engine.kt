@@ -24,7 +24,7 @@ public object NativeEngineType : EngineType("NATIVE")
 /**
  * Platform-specific function that discovers and returns available [Engine] implementations.
  *
- * On JVM uses `ServiceLoader`, on Native uses `@EagerInitialization`, on JS/WASM uses module-level registration.
+ * On JVM and Android uses `ServiceLoader`, on Native uses `@EagerInitialization`, on JS/WASM uses module-level registration.
  */
 public expect fun enginesProvider(): Map<EngineType, Engine>
 
