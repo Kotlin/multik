@@ -104,13 +104,13 @@ internal object NativeLinAlgEx : LinAlgEx {
     override fun normF(mat: MultiArray<Float, D2>, norm: Norm): Float {
         val (m, n) = mat.shape
         val array = if (mat.consistent) mat else mat.deepCopy()
-        return JniLinAlg.norm(norm.lapackCode, m, n, array.data.getFloatArray(), mat.strides[0])
+        return JniLinAlg.norm(norm.lapackCode, m, n, array.data.getFloatArray(), array.strides[0])
     }
 
     override fun norm(mat: MultiArray<Double, D2>, norm: Norm): Double {
         val (m, n) = mat.shape
         val array = if (mat.consistent) mat else mat.deepCopy()
-        return JniLinAlg.norm(norm.lapackCode, m, n, array.data.getDoubleArray(), mat.strides[0])
+        return JniLinAlg.norm(norm.lapackCode, m, n, array.data.getDoubleArray(), array.strides[0])
     }
 
     override fun <T : Number> qr(mat: MultiArray<T, D2>): Pair<D2Array<Double>, D2Array<Double>> =

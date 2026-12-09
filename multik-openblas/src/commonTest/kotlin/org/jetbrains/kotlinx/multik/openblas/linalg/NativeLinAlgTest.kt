@@ -731,6 +731,20 @@ class NativeLinAlgTest : NativeTestBase() {
     }
 
     @Test
+    fun testNormOfViews() {
+        for ((name, view) in views { rows, cols -> data.getDoubleM(rows, cols) }) {
+            for (norm in Norm.entries) {
+                assertEquals(NativeLinAlgEx.norm(view.deepCopy(), norm), NativeLinAlgEx.norm(view, norm), 1e-12, "$norm of $name")
+            }
+        }
+        for ((name, view) in views { rows, cols -> data.getFloatM(rows, cols) }) {
+            for (norm in Norm.entries) {
+                assertEquals(NativeLinAlgEx.normF(view.deepCopy(), norm), NativeLinAlgEx.normF(view, norm), 1e-5f, "$norm of $name")
+            }
+        }
+    }
+
+    @Test
     fun `compute norm for vector`() {
         val vector = mk.ndarray(mk[1.1, 0.0, 3.2, 2.3, 5.0])
 
