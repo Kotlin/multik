@@ -538,7 +538,7 @@ public inline fun <T, D : Dimension, reified M : Dimension> MultiArray<T, D>.wri
     var newOffset = offset
     for (i in axes.indices)
         newOffset += strides[axes[i]] * indices[i]
-    return NDArray(data, newOffset, newShape, newStrides, dimensionOf(this.dim.d - axes.size), base ?: this)
+    return NDArray(data, newOffset, newShape, newStrides, dimensionClassOf(this.dim.d - axes.size), base ?: this)
 }
 
 /** Returns a mutable view by selecting a single [index] along the given [axis]. Alias for [writableView]. */

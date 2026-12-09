@@ -1084,7 +1084,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewByteArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 /**
@@ -1104,7 +1104,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewShortArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 /**
@@ -1124,7 +1124,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewIntArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 /**
@@ -1144,7 +1144,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewLongArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 /**
@@ -1164,7 +1164,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewFloatArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 /**
@@ -1184,7 +1184,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewDoubleArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 /**
@@ -1204,7 +1204,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewComplexFloatArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 /**
@@ -1224,7 +1224,7 @@ public fun Multik.ndarray(
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
     requireElementsWithShape(args.size, shape.fold(1, Int::times))
     val data = MemoryViewComplexDoubleArray(args)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = DN(shape.size))
 }
 
 //______________________________________________________________________________________________________________________
@@ -1411,7 +1411,7 @@ public inline fun <reified T : Any, reified D : Dimension> Multik.dnarray(
     }
     val size = shape.fold(1, Int::times)
     val data = initMemoryView(size, dtype, init)
-    return NDArray(data, shape = shape, dim = dimensionOf(shape.size))
+    return NDArray(data, shape = shape, dim = dim)
 }
 
 /** Creates a 1D [Byte] array from the given [items]. */
