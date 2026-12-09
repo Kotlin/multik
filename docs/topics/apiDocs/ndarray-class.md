@@ -162,7 +162,8 @@ fun asD4Array(): D4Array<T>
 fun asDNArray(): NDArray<T, DN>
 ```
 
-Cast the dimension type parameter. Throws `ClassCastException` if the actual dimension does not match.
+Cast the dimension type parameter. The result may be a view that shares data with the original array.
+Throws `ClassCastException` if the actual dimension does not match.
 
 ## Copy operations
 

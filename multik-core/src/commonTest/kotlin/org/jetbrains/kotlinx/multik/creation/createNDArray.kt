@@ -23,6 +23,7 @@ import kotlin.math.round
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 abstract class CreateNDArrayTestBase<T : Any> {
@@ -40,6 +41,7 @@ abstract class CreateNDArrayTestBase<T : Any> {
     abstract fun createOnes(): NDArray<T, DN>
     abstract fun makeFromSet(): Pair<NDArray<T, DN>, Set<T>>
     abstract fun makeFromPrimitiveArray(): Pair<NDArray<T, DN>, Any>
+    abstract fun makeFromPrimitiveArrayWith4D(): NDArray<T, DN>
     abstract fun createWithInitFunction4D(): Pair<NDArray<T, DN>, Any>
     abstract fun createWithInitFunction5D(): Pair<NDArray<T, DN>, Any>
     abstract fun assertDataEquals(a: NDArray<T, DN>, expected: Any)
@@ -75,9 +77,16 @@ abstract class CreateNDArrayTestBase<T : Any> {
     }
 
     @Test
+    fun testCreateFromPrimitiveArrayWith4DHasDNDimension() {
+        val a = makeFromPrimitiveArrayWith4D()
+        assertEquals(4, assertIs<DN>(a.dim).d)
+    }
+
+    @Test
     fun createWithInitFunctionWith4D() {
         val (a, expected) = createWithInitFunction4D()
         assertEquals(12, a.size)
+        assertEquals(4, assertIs<DN>(a.dim).d)
         assertDataEquals(a, expected)
     }
 
@@ -104,6 +113,9 @@ class CreateNDByteArrayTests : CreateNDArrayTestBase<Byte>() {
         val array = ByteArray(36) { random.nextInt(101).toByte() }
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
+
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<Byte, DN> =
+        mk.ndarray(ByteArray(12), 2, 3, 1, 2, *intArrayOf())
 
     override fun createWithInitFunction4D(): Pair<NDArray<Byte, DN>, Any> =
         mk.dnarray<Byte>(2, 3, 1, 2) { (it + 3).toByte() } to byteArrayOf(3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
@@ -132,6 +144,9 @@ class CreateNDShortArrayTests : CreateNDArrayTestBase<Short>() {
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
 
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<Short, DN> =
+        mk.ndarray(ShortArray(12), 2, 3, 1, 2, *intArrayOf())
+
     override fun createWithInitFunction4D(): Pair<NDArray<Short, DN>, Any> =
         mk.dnarray<Short>(2, 3, 1, 2) { (it + 3).toShort() } to shortArrayOf(3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
 
@@ -158,6 +173,9 @@ class CreateNDIntArrayTests : CreateNDArrayTestBase<Int>() {
         val array = IntArray(36) { random.nextInt(101) }
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
+
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<Int, DN> =
+        mk.ndarray(IntArray(12), 2, 3, 1, 2, *intArrayOf())
 
     override fun createWithInitFunction4D(): Pair<NDArray<Int, DN>, Any> =
         mk.dnarray<Int>(2, 3, 1, 2) { it + 3 } to intArrayOf(3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
@@ -186,6 +204,9 @@ class CreateNDLongArrayTests : CreateNDArrayTestBase<Long>() {
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
 
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<Long, DN> =
+        mk.ndarray(LongArray(12), 2, 3, 1, 2, *intArrayOf())
+
     override fun createWithInitFunction4D(): Pair<NDArray<Long, DN>, Any> =
         mk.dnarray<Long>(2, 3, 1, 2) { it + 3L } to longArrayOf(3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
 
@@ -212,6 +233,9 @@ class CreateNDFloatArrayTests : CreateNDArrayTestBase<Float>() {
         val array = FloatArray(36) { random.nextFloat() }
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
+
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<Float, DN> =
+        mk.ndarray(FloatArray(12), 2, 3, 1, 2, *intArrayOf())
 
     override fun createWithInitFunction4D(): Pair<NDArray<Float, DN>, Any> =
         mk.dnarray<Float>(2, 3, 1, 2) { it + 3f } to floatArrayOf(3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f)
@@ -240,6 +264,9 @@ class CreateNDDoubleArrayTests : CreateNDArrayTestBase<Double>() {
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
 
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<Double, DN> =
+        mk.ndarray(DoubleArray(12), 2, 3, 1, 2, *intArrayOf())
+
     override fun createWithInitFunction4D(): Pair<NDArray<Double, DN>, Any> =
         mk.dnarray<Double>(2, 3, 1, 2) { it + 3.0 } to doubleArrayOf(3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0)
 
@@ -266,6 +293,9 @@ class CreateNDComplexFloatArrayTests : CreateNDArrayTestBase<ComplexFloat>() {
         val array = ComplexFloatArray(36) { ComplexFloat(random.nextFloat(), random.nextFloat()) }
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
+
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<ComplexFloat, DN> =
+        mk.ndarray(ComplexFloatArray(12), 2, 3, 1, 2, *intArrayOf())
 
     override fun createWithInitFunction4D(): Pair<NDArray<ComplexFloat, DN>, Any> =
         mk.dnarray<ComplexFloat>(2, 3, 1, 2) { ComplexFloat(it + 3.21f, round((it - .832f) * 1e5f) / 1e5f) } to complexFloatArrayOf(
@@ -303,6 +333,9 @@ class CreateNDComplexDoubleArrayTests : CreateNDArrayTestBase<ComplexDouble>() {
         val array = ComplexDoubleArray(36) { ComplexDouble(random.nextDouble(101.0), random.nextDouble(10.0)) }
         return mk.ndarray(array, 2, 3, 1, 2, 3) to array
     }
+
+    override fun makeFromPrimitiveArrayWith4D(): NDArray<ComplexDouble, DN> =
+        mk.ndarray(ComplexDoubleArray(12), 2, 3, 1, 2, *intArrayOf())
 
     override fun createWithInitFunction4D(): Pair<NDArray<ComplexDouble, DN>, Any> =
         mk.dnarray<ComplexDouble>(2, 3, 1, 2) { ComplexDouble(it + 3.21, round((it - .832) * 1e5) / 1e5) } to complexDoubleArrayOf(

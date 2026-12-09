@@ -516,9 +516,11 @@ public inline fun <T, D : Dimension, reified M : Dimension> MultiArray<T, D>.wri
     index: Int, axis: Int = 0
 ): MutableMultiArray<T, M> {
     checkBounds(index in 0 until shape[axis], index, axis, axis)
+    val rank = this.dim.d - 1
+    val viewDim: M = if (M::class == DN::class) DN(rank) as M else dimensionOf(rank)
     return NDArray(
         data, offset + strides[axis] * index, shape.remove(axis),
-        strides.remove(axis), dimensionClassOf(this.dim.d - 1), base ?: this
+        strides.remove(axis), viewDim, base ?: this
     )
 }
 
@@ -538,7 +540,9 @@ public inline fun <T, D : Dimension, reified M : Dimension> MultiArray<T, D>.wri
     var newOffset = offset
     for (i in axes.indices)
         newOffset += strides[axes[i]] * indices[i]
-    return NDArray(data, newOffset, newShape, newStrides, dimensionOf(this.dim.d - axes.size), base ?: this)
+    val rank = this.dim.d - axes.size
+    val viewDim: M = if (M::class == DN::class) DN(rank) as M else dimensionOf(rank)
+    return NDArray(data, newOffset, newShape, newStrides, viewDim, base ?: this)
 }
 
 /** Returns a mutable view by selecting a single [index] along the given [axis]. Alias for [writableView]. */

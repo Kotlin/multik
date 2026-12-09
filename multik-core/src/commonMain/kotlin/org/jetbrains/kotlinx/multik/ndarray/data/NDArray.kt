@@ -236,45 +236,65 @@ public class NDArray<T, D : Dimension> constructor(
     /**
      * Casts this array to a [D1Array].
      *
-     * @return this array typed as [D1Array].
+     * Returns this array if its dimension is already [D1]. For a 1-dimensional array with a [DN] dimension,
+     * creates a new view with [D1] as the dimension type.
+     *
+     * @return this array, or a view sharing its data, typed as [D1Array].
      * @throws ClassCastException if this array is not 1-dimensional.
      */
     public fun asD1Array(): D1Array<T> {
-        if (this.dim.d == 1) return this as D1Array<T>
-        else throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 1.")
+        if (this.dim.d != 1)
+            throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 1.")
+        if (this.dim is D1) return this as D1Array<T>
+        return NDArray(this.data, this.offset, this.shape, this.strides, D1, base = base ?: this)
     }
 
     /**
      * Casts this array to a [D2Array].
      *
-     * @return this array typed as [D2Array].
+     * Returns this array if its dimension is already [D2]. For a 2-dimensional array with a [DN] dimension,
+     * creates a new view with [D2] as the dimension type.
+     *
+     * @return this array, or a view sharing its data, typed as [D2Array].
      * @throws ClassCastException if this array is not 2-dimensional.
      */
     public fun asD2Array(): D2Array<T> {
-        if (this.dim.d == 2) return this as D2Array<T>
-        else throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 2.")
+        if (this.dim.d != 2)
+            throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 2.")
+        if (this.dim is D2) return this as D2Array<T>
+        return NDArray(this.data, this.offset, this.shape, this.strides, D2, base = base ?: this)
     }
 
     /**
      * Casts this array to a [D3Array].
      *
-     * @return this array typed as [D3Array].
+     * Returns this array if its dimension is already [D3]. For a 3-dimensional array with a [DN] dimension,
+     * creates a new view with [D3] as the dimension type.
+     *
+     * @return this array, or a view sharing its data, typed as [D3Array].
      * @throws ClassCastException if this array is not 3-dimensional.
      */
     public fun asD3Array(): D3Array<T> {
-        if (this.dim.d == 3) return this as D3Array<T>
-        else throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 3.")
+        if (this.dim.d != 3)
+            throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 3.")
+        if (this.dim is D3) return this as D3Array<T>
+        return NDArray(this.data, this.offset, this.shape, this.strides, D3, base = base ?: this)
     }
 
     /**
      * Casts this array to a [D4Array].
      *
-     * @return this array typed as [D4Array].
+     * Returns this array if its dimension is already [D4]. For a 4-dimensional array with a [DN] dimension,
+     * creates a new view with [D4] as the dimension type.
+     *
+     * @return this array, or a view sharing its data, typed as [D4Array].
      * @throws ClassCastException if this array is not 4-dimensional.
      */
     public fun asD4Array(): D4Array<T> {
-        if (this.dim.d == 4) return this as D4Array<T>
-        else throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 4.")
+        if (this.dim.d != 4)
+            throw ClassCastException("Cannot cast NDArray of dimension ${this.dim.d} to NDArray of dimension 4.")
+        if (this.dim is D4) return this as D4Array<T>
+        return NDArray(this.data, this.offset, this.shape, this.strides, D4, base = base ?: this)
     }
 
     /**
