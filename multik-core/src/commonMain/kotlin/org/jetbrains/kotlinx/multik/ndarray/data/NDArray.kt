@@ -105,31 +105,9 @@ public class NDArray<T, D : Dimension> constructor(
     override fun copy(): NDArray<T, D> =
         NDArray(this.data.copyOf(), this.offset, this.shape.copyOf(), this.strides.copyOf(), this.dim)
 
-    override fun deepCopy(): NDArray<T, D> {
-        val data: MemoryView<T>
+    override fun deepCopy(): NDArray<T, D> = NDArray(copyOfElements(), 0, this.shape.copyOf(), dim = this.dim)
 
-        if (consistent) {
-            data = this.data.copyOf()
-        } else {
-            data = initMemoryView(this.size, this.dtype)
-            var index = 0
-            for (el in this)
-                data[index++] = el
-        }
-        return NDArray(data, 0, this.shape.copyOf(), dim = this.dim)
-    }
-
-    override fun flatten(): MultiArray<T, D1> {
-        val data = if (consistent) {
-            data.copyOf()
-        } else {
-            val tmpData = initMemoryView<T>(size, dtype)
-            var index = 0
-            for (el in this) tmpData[index++] = el
-            tmpData
-        }
-        return D1Array(data, 0, intArrayOf(size), dim = D1)
-    }
+    override fun flatten(): MultiArray<T, D1> = D1Array(copyOfElements(), 0, intArrayOf(size), dim = D1)
 
     override fun reshape(dim1: Int): D1Array<T> {
         // todo negative shape?

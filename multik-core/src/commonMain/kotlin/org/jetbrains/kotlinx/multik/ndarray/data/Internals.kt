@@ -195,6 +195,101 @@ internal fun <T, D : Dimension, O : Dimension> MultiArray<T, D>.reshapeTo(
     }
 }
 
+/**
+ * Returns a new buffer with the elements of this array in row-major order.
+ *
+ * A view is copied run by run: a run spans the innermost axes along which the elements are evenly spaced
+ * in [NDArray.data], and a run of adjacent elements is moved with [MemoryView.copyInto].
+ */
+internal fun <T> NDArray<T, *>.copyOfElements(): MemoryView<T> {
+    if (consistent) return data.copyOf()
+    val total = size
+    val result = initMemoryView<T>(total, dtype)
+    if (total == 0) return result
+
+    var axis = shape.lastIndex
+    while (axis > 0 && shape[axis] == 1) axis--
+    val step = strides[axis]
+    var runLength = shape[axis]
+    while (axis > 0 && (shape[axis - 1] == 1 || strides[axis - 1] == step * runLength)) {
+        axis--
+        runLength *= shape[axis]
+    }
+
+    val index = IntArray(axis)
+    var start = offset
+    var position = 0
+    while (true) {
+        data.copyRun(start, step, result, position, runLength)
+        position += runLength
+        if (position == total) return result
+        var outer = axis - 1
+        while (++index[outer] == shape[outer]) {
+            start -= strides[outer] * (shape[outer] - 1)
+            index[outer] = 0
+            outer--
+        }
+        start += strides[outer]
+    }
+}
+
+private fun <T> MemoryView<T>.copyRun(from: Int, step: Int, destination: MemoryView<T>, to: Int, length: Int) {
+    if (step == 1) {
+        copyInto(destination, to, from, from + length)
+        return
+    }
+    when (this) {
+        is MemoryViewByteArray -> {
+            val target = destination.getByteArray()
+            forEachStep(from, step, to, length) { i, j -> target[j] = data[i] }
+        }
+        is MemoryViewShortArray -> {
+            val target = destination.getShortArray()
+            forEachStep(from, step, to, length) { i, j -> target[j] = data[i] }
+        }
+        is MemoryViewIntArray -> {
+            val target = destination.getIntArray()
+            forEachStep(from, step, to, length) { i, j -> target[j] = data[i] }
+        }
+        is MemoryViewLongArray -> {
+            val target = destination.getLongArray()
+            forEachStep(from, step, to, length) { i, j -> target[j] = data[i] }
+        }
+        is MemoryViewFloatArray -> {
+            val target = destination.getFloatArray()
+            forEachStep(from, step, to, length) { i, j -> target[j] = data[i] }
+        }
+        is MemoryViewDoubleArray -> {
+            val target = destination.getDoubleArray()
+            forEachStep(from, step, to, length) { i, j -> target[j] = data[i] }
+        }
+        is MemoryViewComplexFloatArray -> {
+            val source = getFloatArray()
+            val target = destination.getFloatArray()
+            forEachStep(from, step, to, length) { i, j ->
+                target[2 * j] = source[2 * i]
+                target[2 * j + 1] = source[2 * i + 1]
+            }
+        }
+        is MemoryViewComplexDoubleArray -> {
+            val source = getDoubleArray()
+            val target = destination.getDoubleArray()
+            forEachStep(from, step, to, length) { i, j ->
+                target[2 * j] = source[2 * i]
+                target[2 * j + 1] = source[2 * i + 1]
+            }
+        }
+    }
+}
+
+private inline fun forEachStep(from: Int, step: Int, to: Int, length: Int, action: (source: Int, target: Int) -> Unit) {
+    var source = from
+    for (target in to until to + length) {
+        action(source, target)
+        source += step
+    }
+}
+
 /** Converts this [Number] to the reified primitive type [T]. */
 @PublishedApi
 internal inline fun <reified T : Number> Number.toPrimitiveType(): T = when (T::class) {
