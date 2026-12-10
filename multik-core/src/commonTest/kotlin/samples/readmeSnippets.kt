@@ -132,20 +132,8 @@ class ReadmeSnippets {
 
         assertEquals("[1, 2, 3]", a.toString())
 
-        val bStr = """
-            [[1.5, 2.1, 3.0],
-            [4.0, 5.0, 6.0]]
-        """.trimIndent()
-        assertEquals(bStr, b.toString())
-
-        val cStr = """
-            [[[1.5, 2.0, 3.0],
-            [4.0, 5.0, 6.0]],
-
-            [[3.0, 2.0, 1.0],
-            [4.0, 5.0, 6.0]]]
-        """.trimIndent()
-        assertEquals(cStr, c.toString())
+        assertEquals(mk.ndarray(doubleArrayOf(1.5, 2.1, 3.0, 4.0, 5.0, 6.0), 2, 3), b)
+        assertEquals(mk.ndarray(floatArrayOf(1.5f, 2f, 3f, 4f, 5f, 6f, 3f, 2f, 1f, 4f, 5f, 6f), 2, 2, 3), c)
         assertEquals(true, mk.zeros<Double>(3, 4).all { it == 0.0 })
         assertContentEquals(intArrayOf(2, 3), d.shape)
         assertEquals(D3, mk.d3array(2, 2, 3) { it * it }.dim)
@@ -197,27 +185,10 @@ class ReadmeSnippets {
         [0.0, -42.75, 5.0]]
         */
         // SampleEnd
-        val sub = """
-            [[0.5, 0.8, 0.0],
-            [0.0, -4.5, 1.0]]
-        """.trimIndent()
-        val add = """
-            [[1.5, 2.1, 3.0],
-            [4.0, 5.0, 6.0]]
-        """.trimIndent()
-        val div = """
-            [[1.5, 1.6153846153846154, 1.0],
-            [1.0, 0.5263157894736842, 1.2]]
-        """.trimIndent()
-        val mul = """
-            [[0.5, 1.04, 0.0],
-            [0.0, -42.75, 5.0]]
-        """.trimIndent()
-
-        assertEquals(sub, f.toString())
-        assertEquals(add, (d + f).toString())
-        assertEquals(div, (b / d).toString())
-        assertEquals(mul, (f * d).toString())
+        assertEquals(mk.ndarray(mk[mk[0.5, 0.8, 0.0], mk[0.0, -4.5, 1.0]]), f)
+        assertEquals(mk.ndarray(mk[mk[1.5, 2.1, 3.0], mk[4.0, 5.0, 6.0]]), d + f)
+        assertEquals(mk.ndarray(mk[mk[1.5, 1.6153846153846154, 1.0], mk[1.0, 0.5263157894736842, 1.2]]), b / d)
+        assertEquals(mk.ndarray(mk[mk[0.5, 1.04, 0.0], mk[0.0, -42.75, 5.0]]), f * d)
     }
 
     @Test
@@ -257,7 +228,7 @@ class ReadmeSnippets {
         c.groupNDArrayBy { it % 2 } // group elements by condition
         c.sorted() // sort elements
         // SampleEnd
-        assertEquals("[1.5, 2.0, 2.0, 1.0]", c.filter { it < 3 }.toString())
+        assertEquals(listOf(1.5f, 2f, 2f, 1f), c.filter { it < 3 }.toList())
         assertEquals(listOf(2, 4, 9, 16, 25, 36), b.map { (it * it).toInt() }.toList())
         assertEquals(3, c.groupNDArrayBy { it % 2 }.keys.size)
         assertEquals(listOf(1f, 1.5f, 2f, 2f, 3f, 3f, 4f, 4f, 5f, 5f, 6f, 6f), c.sorted().toList())
