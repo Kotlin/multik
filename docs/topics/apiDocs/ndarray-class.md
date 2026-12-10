@@ -143,14 +143,16 @@ Returns a 1D copy. If the array is already consistent, shares the underlying dat
 
 ## Type conversion
 
-### asType
+### toType
 
 ```kotlin
-inline fun <reified E : Number> asType(): NDArray<E, D>
-fun <E : Number> asType(dataType: DataType): NDArray<E, D>
+inline fun <reified O : Any> toType(copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D>
+fun <O : Any> toType(dtype: DataType, copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D>
 ```
 
-Creates a new array with elements converted to `E`. Shape and dimension are preserved.
+Creates a new array with elements converted to `O`. Shape and dimension are preserved. See [](toType.md).
+
+`asType` is deprecated: it converts elements the same way. Use `toType` instead.
 
 ### Dimension casts
 

@@ -102,7 +102,7 @@ arr[0] // ComplexFloat(0.0, 0.0)
 
 ## Type conversion
 
-Use `asType<T>()` or `toType<T>()` to convert between scalar types.
+Use `toType<T>()` to convert an array between scalar types.
 Converting a numeric type to a complex type sets the imaginary part to zero.
 See [](type.md) for `DataType` details and [](ndarray-class.md) for conversion methods.
 

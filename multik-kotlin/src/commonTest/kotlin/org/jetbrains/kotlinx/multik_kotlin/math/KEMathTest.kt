@@ -127,6 +127,11 @@ class KEMathTest {
     }
 
     @Test
+    fun testCumSumWithoutAxis() {
+        assertEquals(mk.ndarray(mk[1, 3, 6, 10]), mk.math.cumSum(mk.ndarray(mk[mk[1, 2], mk[3, 4]])))
+    }
+
+    @Test
     fun test_multiplication_of_complex_2d_ndarray() {
         val result = ComplexFloat(-2) * mk.identity(3)
         assertEquals(ComplexFloat(-2), result[0, 0])

@@ -1836,6 +1836,8 @@ public final class org/jetbrains/kotlinx/multik/ndarray/data/NDArray : org/jetbr
 	public synthetic fun squeeze ([I)Lorg/jetbrains/kotlinx/multik/ndarray/data/MutableMultiArray;
 	public fun squeeze ([I)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public fun toString ()Ljava/lang/String;
+	public final fun toType (Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;Lorg/jetbrains/kotlinx/multik/ndarray/operations/CopyStrategy;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static synthetic fun toType$default (Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;Lorg/jetbrains/kotlinx/multik/ndarray/operations/CopyStrategy;ILjava/lang/Object;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public synthetic fun transpose ([I)Lorg/jetbrains/kotlinx/multik/ndarray/data/MultiArray;
 	public synthetic fun transpose ([I)Lorg/jetbrains/kotlinx/multik/ndarray/data/MutableMultiArray;
 	public fun transpose ([I)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;

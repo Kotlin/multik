@@ -254,7 +254,7 @@ internal object KEMath : Math {
             accum = t
             ret[ind++] = accum
         }
-        return ret.asType(a.dtype) // TODO(unchecked cast)
+        return ret.toType(a.dtype)
     }
 
     override fun <T : Number, D : Dimension> cumSum(a: MultiArray<T, D>, axis: Int): NDArray<T, D> {

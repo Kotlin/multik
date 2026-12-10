@@ -1771,14 +1771,17 @@ public enum class CopyStrategy { FULL, MEANINGFUL }
  *
  * Numeric-to-numeric, numeric-to-complex, and complex-to-complex conversions are supported.
  * If the target type is the same as the current type, the array is copied according to [copy].
+ * Pass `_` for [T] and [D] to infer them; an [NDArray] also has `toType<O>()`.
  *
  * ```
- * val intArr = mk.ndarray(mk[1, 2, 3])
- * val doubleArr = intArr.toType<Int, Double, D1>() // [1.0, 2.0, 3.0]
+ * val m = mk.ndarray(mk[mk[1, 2], mk[3, 4]])
+ * m[0].toType<_, Double, _>() // [1.0, 2.0]
  * ```
  *
  * @param copy whether to copy the full backing buffer or only meaningful elements.
  * @return a new [NDArray] with element type [O].
+ * @throws UnsupportedOperationException if this array is complex and [O] is a numeric type.
+ * @throws IllegalStateException if [O] is not a supported element type.
  * @see [CopyStrategy]
  */
 public inline fun <T, reified O : Any, D : Dimension> MultiArray<T, D>.toType(copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D> {
@@ -1792,6 +1795,7 @@ public inline fun <T, reified O : Any, D : Dimension> MultiArray<T, D>.toType(co
  * @param dtype the target [DataType].
  * @param copy whether to copy the full backing buffer or only meaningful elements.
  * @return a new [NDArray] with the specified element type.
+ * @throws UnsupportedOperationException if this array is complex and [dtype] is a numeric type.
  * @see [CopyStrategy]
  */
 public fun <T, O : Any, D : Dimension> MultiArray<T, D>.toType(

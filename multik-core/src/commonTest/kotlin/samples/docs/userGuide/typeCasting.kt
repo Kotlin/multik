@@ -3,8 +3,6 @@ package samples.docs.userGuide
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
-import org.jetbrains.kotlinx.multik.ndarray.data.D1
-import org.jetbrains.kotlinx.multik.ndarray.data.D2
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.CopyStrategy
@@ -13,10 +11,10 @@ import kotlin.test.Test
 
 class TypeCasting {
     @Test
-    fun asType_example() {
+    fun toType_example() {
         // SampleStart
         val a = mk.ndarray(mk[1, 2, 3])
-        val b = a.asType<Double>()
+        val b = a.toType<Double>()
         // dtype is Double, values are [1.0, 2.0, 3.0]
         // SampleEnd
     }
@@ -25,15 +23,16 @@ class TypeCasting {
     fun dataType_example() {
         // SampleStart
         val a = mk.ndarray(mk[1, 2, 3])
-        val c = a.asType<Float>(DataType.FloatDataType)
+        val c = a.toType<Float>(DataType.FloatDataType)
         // SampleEnd
     }
 
     @Test
-    fun toType_example() {
+    fun multiArray_toType_example() {
         // SampleStart
         val m = mk.ndarray(mk[mk[1, 2], mk[3, 4]])
-        val d = m.toType<Int, Double, D2>()
+        val row = m[0] // MultiArray<Int, D1>
+        val d = row.toType<_, Double, _>()
         // SampleEnd
     }
 
@@ -43,8 +42,8 @@ class TypeCasting {
         // SampleStart
         val view = m[0] // view of the first row
 
-        val fullCopy = view.toType<Int, Double, D1>(CopyStrategy.FULL)
-        val meaningfulCopy = view.toType<Int, Double, D1>(CopyStrategy.MEANINGFUL)
+        val fullCopy = view.toType<_, Double, _>(CopyStrategy.FULL)
+        val meaningfulCopy = view.toType<_, Double, _>(CopyStrategy.MEANINGFUL)
         // SampleEnd
     }
 
@@ -52,7 +51,7 @@ class TypeCasting {
     fun casting_to_complex_example() {
         // SampleStart
         val real = mk.ndarray(mk[1.0, 2.0])
-        val complex = real.toType<Double, ComplexDouble, D1>()
+        val complex = real.toType<ComplexDouble>()
         // SampleEnd
     }
 }
