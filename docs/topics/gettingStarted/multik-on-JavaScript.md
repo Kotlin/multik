@@ -36,6 +36,29 @@ See [](installation.md) for Gradle examples.
 > - Prefer smaller array sizes for interactive or UI-driven work.
 > - For heavy computation, consider running the workload on JVM or Native.
 
+## Float precision {id="float-precision"}
+
+JavaScript has no 32-bit floating-point type, so in Kotlin/JS a `Float` is a JavaScript `number`:
+`Float` literals, `toFloat()`, and `Float` arithmetic keep 64-bit precision.
+A `FloatArray`, in contrast, is a `Float32Array` and rounds every value it stores to 32 bits.
+
+An NDArray of `Float` keeps its elements in a `FloatArray`, so on JS the elements differ from the literals they were
+created from:
+
+```kotlin
+val a = mk.ndarray(floatArrayOf(34.2f, 13.4f))
+a[0] == 34.2f // false on JS: a[0] is 34.20000076293945
+println(a)    // [34.20000076293945, 13.399999618530273] on JS, [34.2, 13.4] on other platforms
+```
+
+Any `FloatArray` behaves this way on Kotlin/JS, with or without Multik.
+
+- To compare `Float` elements exactly, compare them with values that also went through a `FloatArray`,
+  such as `floatArrayOf(34.2f, 13.4f)`, or compare with a tolerance.
+- If results must match the literals, use `Double` arrays.
+
+Kotlin/WASM has a 32-bit `Float` and is not affected.
+
 <seealso style="cards" title="Next steps">
 <category ref="user-guide">
   <a href="multik-on-WASM.md" summary="Use Multik in Kotlin/WASM targets."/>

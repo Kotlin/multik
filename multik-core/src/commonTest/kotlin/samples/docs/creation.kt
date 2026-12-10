@@ -13,9 +13,10 @@ import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 import org.jetbrains.kotlinx.multik.ndarray.complex.i
 import org.jetbrains.kotlinx.multik.ndarray.complex.plus
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
+import org.jetbrains.kotlinx.multik.ndarray.operations.toFloatArray
 import org.jetbrains.kotlinx.multik.ndarray.operations.toList
-import kotlin.test.Ignore
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 class ArrayCreation {
@@ -59,7 +60,6 @@ class ArrayCreation {
     }
 
     @Test
-    @Ignore
     fun create_array_from_primitive_with_shape() {
         // SampleStart
         mk.ndarray(floatArrayOf(34.2f, 13.4f, 4.8f, 8.8f, 3.3f, 7.1f), 2, 1, 3)
@@ -72,7 +72,7 @@ class ArrayCreation {
 
         val a = mk.ndarray(floatArrayOf(34.2f, 13.4f, 4.8f, 8.8f, 3.3f, 7.1f), 2, 1, 3)
         assertEquals(listOf(2, 1, 3), a.shape.toList())
-        assertEquals(listOf(34.2f, 13.4f, 4.8f, 8.8f, 3.3f, 7.1f), a.toList())
+        assertContentEquals(floatArrayOf(34.2f, 13.4f, 4.8f, 8.8f, 3.3f, 7.1f), a.toFloatArray())
     }
 
     @Test

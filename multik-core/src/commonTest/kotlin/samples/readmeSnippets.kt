@@ -33,6 +33,7 @@ import org.jetbrains.kotlinx.multik.ndarray.operations.minus
 import org.jetbrains.kotlinx.multik.ndarray.operations.plus
 import org.jetbrains.kotlinx.multik.ndarray.operations.sorted
 import org.jetbrains.kotlinx.multik.ndarray.operations.times
+import org.jetbrains.kotlinx.multik.ndarray.operations.toFloatArray
 import org.jetbrains.kotlinx.multik.ndarray.operations.toList
 import kotlin.test.Ignore
 import kotlin.test.Test
@@ -305,9 +306,9 @@ class ReadmeSnippets {
         }
         // a = [64.0, 64.88888, 65.77778, 66.66666, 67.55556, 68.44444, 69.333336, 70.22222, 71.111115, 72.0]
         // SampleEnd
-        assertEquals(
-            listOf(64f, 64.88888f, 65.77778f, 66.66666f, 67.55556f, 68.44444f, 69.333336f, 70.22222f, 71.111115f, 72f),
-            a.toList()
+        assertContentEquals(
+            floatArrayOf(64f, 64.88888f, 65.77778f, 66.66666f, 67.55556f, 68.44444f, 69.333336f, 70.22222f, 71.111115f, 72f),
+            a.toFloatArray()
         )
     }
 }
