@@ -74,8 +74,8 @@ val longs = ints[0..1].toType<_, Long, _>() // a slice is a MultiArray
 ## Pitfalls
 
 * Narrowing conversions (e.g. `Double` to `Int`) truncate values — `2.9` becomes `2`.
-  Values out of range saturate when converted from a floating-point type and wrap when converted from an integer type,
-  as Kotlin's `Number` conversions do.
+  Out-of-range floating-point values saturate when converted to `Int` or `Long`; to `Short` or `Byte` they are
+  converted through `Int`, so they wrap: `128.0` becomes `-128`. Out-of-range integer values wrap.
 * When source and target types match, a copy is still made.
 * With `dtype`, the type argument `O` must match `dtype`; it is not checked.
 
