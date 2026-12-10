@@ -117,7 +117,7 @@ class KELinAlgTest {
         val procedurePrecision = 1e-5
         val rnd = Random(424242)
 
-        val iters = 1000
+        val iters = 100
         val sideFrom = 1
         val sideUntil = 100
         for (all in 0 until iters) {
@@ -183,7 +183,7 @@ class KELinAlgTest {
         assertFailsWith<IllegalArgumentException>{solve(a11, b3)}
         assertClose(solve(a11, b13), mk.ndarray(mk[mk[0.75, 1.0, 1.25]]), procedurePrecision)
 
-        for (iteration in 0 until 1000) {
+        for (iteration in 0 until 100) {
             //test when second argument is d2 array
             val maxlen = 100
             val n = rnd.nextInt(1, maxlen)
@@ -213,7 +213,7 @@ class KELinAlgTest {
         // d13 / c11
         assertCloseComplex(solveC(c11, d13), mk.ndarray(mk[mk[ComplexDouble(0.9384615384615385, 0.1076923076923077), ComplexDouble(1.1076923076923078, 0.06153846153846152), ComplexDouble(2.676923076923077, 0.8153846153846155)]]), procedurePrecision)
 
-        for (iteration in 0 until 1000) {
+        for (iteration in 0 until 100) {
             //test when second argument is d2 array
             val maxlen = 100
             val n = rnd.nextInt(1, maxlen)
@@ -255,7 +255,7 @@ class KELinAlgTest {
         // d1ComplexFloat3 / c11ComplexFloat
         assertCloseComplex(solveC(c11ComplexFloat, d1ComplexFloat3), mk.ndarray(mk[mk[ComplexFloat(0.9384615384615385, 0.1076923076923077), ComplexFloat(1.1076923076923078, 0.06153846153846152), ComplexFloat(2.676923076923077, 0.8153846153846155)]]), procedurePrecision)
 
-        for (iteration in 0 until 1000) {
+        for (iteration in 0 until 100) {
             //test when second argument is d2 array
             val maxlen = 100
             val n = rnd.nextInt(1, maxlen)

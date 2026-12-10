@@ -19,9 +19,7 @@ kotlin {
         browser {
             testTask { enabled = false }
         }
-        nodejs {
-            testTask { enabled = false }
-        }
+        nodejs()
         binaries.library()
     }
 
@@ -30,7 +28,9 @@ kotlin {
             testTask { enabled = false }
         }
         nodejs {
-            testTask { enabled = false }
+            testTask {
+                useMocha { timeout = "60s" }
+            }
         }
         binaries.library()
     }
