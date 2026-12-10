@@ -2,7 +2,8 @@ package samples.docs.apiDocs
 
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
-import org.jetbrains.kotlinx.multik.ndarray.data.D1
+import org.jetbrains.kotlinx.multik.ndarray.data.DataType
+import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.all
 import org.jetbrains.kotlinx.multik.ndarray.operations.and
 import org.jetbrains.kotlinx.multik.ndarray.operations.any
@@ -683,11 +684,14 @@ class ArrayOperations {
         // SampleStart
         val ints = mk.ndarray(mk[1, 2, 3])
 
-        val doubles = ints.toType<Int, Double, D1>()
+        val doubles = ints.toType<Double>()
         // D1Array<Double> [1.0, 2.0, 3.0]
 
-        val floats = ints.toType<Int, Float, D1>()
+        val floats = ints.toType<Float>(DataType.FloatDataType)
         // D1Array<Float> [1.0, 2.0, 3.0]
+
+        val longs = ints[0..1].toType<_, Long, _>() // a slice is a MultiArray
+        // D1Array<Long> [1, 2]
         // SampleEnd
     }
 

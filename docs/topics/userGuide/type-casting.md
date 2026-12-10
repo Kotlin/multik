@@ -3,12 +3,12 @@
 <!---IMPORT samples.docs.userGuide.TypeCasting-->
 
 <web-summary>
-Learn how to change ndarray element types in Multik using `asType` and `toType`.
+Learn how to change ndarray element types in Multik using `toType`.
 Understand the difference between full and meaningful copies when converting types.
 </web-summary>
 
 <card-summary>
-Convert ndarrays between numeric and complex types with `asType` and `toType`.
+Convert ndarrays between numeric and complex types with `toType`.
 Choose copy strategies to control memory and views.
 </card-summary>
 
@@ -19,49 +19,52 @@ Cast ndarrays between numeric types and control copying with `toType`.
 ## Overview
 
 Type casting changes the dtype of an ndarray while preserving its shape and dimension.
-Multik provides two primary APIs:
+Multik converts elements with `toType`:
 
-* `asType<T>()` on `NDArray`
-* `toType<T>()` on `MultiArray`
+* `toType<O>()` on `NDArray` takes only the target type `O`.
+* `toType<T, O, D>()` works on any `MultiArray`, such as a row returned by indexing.
 
 Both create a new array with converted element values.
 
-## `asType` on NDArray
+> `asType` is deprecated. It converts elements the same way; use `toType` instead.
+> {style="note"}
 
-`asType` is a simple way to cast an `NDArray` to a new numeric type.
-It preserves shape and dimension.
+## `toType` on NDArray
 
-<!---FUN asType_example-->
+Pass the target type to convert an `NDArray`. Shape and dimension are preserved.
+
+<!---FUN toType_example-->
 
 ```kotlin
 val a = mk.ndarray(mk[1, 2, 3])
-val b = a.asType<Double>()
+val b = a.toType<Double>()
 // dtype is Double, values are [1.0, 2.0, 3.0]
 ```
 
 <!---END-->
 
-You can also cast using a `DataType`:
+You can also pass a `DataType`:
 
 <!---FUN dataType_example-->
 
 ```kotlin
 val a = mk.ndarray(mk[1, 2, 3])
-val c = a.asType<Float>(DataType.FloatDataType)
+val c = a.toType<Float>(DataType.FloatDataType)
 ```
 
 <!---END-->
 
 ## `toType` on MultiArray
 
-`toType` works for any `MultiArray` and supports copy strategies.
-It can be useful when you are working with views or with arrays that are not consistent.
+Indexing, slicing, and `flatten()` return a `MultiArray`, which has no `toType<O>()`.
+Its `toType` takes the source type, the target type, and the dimension; write `_` for the ones the compiler can infer:
 
-<!---FUN toType_example-->
+<!---FUN multiArray_toType_example-->
 
 ```kotlin
 val m = mk.ndarray(mk[mk[1, 2], mk[3, 4]])
-val d = m.toType<Int, Double, D2>()
+val row = m[0] // MultiArray<Int, D1>
+val d = row.toType<_, Double, _>()
 ```
 
 <!---END-->
@@ -78,8 +81,8 @@ val d = m.toType<Int, Double, D2>()
 ```kotlin
 val view = m[0] // view of the first row
 
-val fullCopy = view.toType<Int, Double, D1>(CopyStrategy.FULL)
-val meaningfulCopy = view.toType<Int, Double, D1>(CopyStrategy.MEANINGFUL)
+val fullCopy = view.toType<_, Double, _>(CopyStrategy.FULL)
+val meaningfulCopy = view.toType<_, Double, _>(CopyStrategy.MEANINGFUL)
 ```
 
 <!---END-->
@@ -95,7 +98,7 @@ Numeric arrays can be converted to complex types; the imaginary part is set to z
 
 ```kotlin
 val real = mk.ndarray(mk[1.0, 2.0])
-val complex = real.toType<Double, ComplexDouble, D1>()
+val complex = real.toType<ComplexDouble>()
 ```
 
 <!---END-->
@@ -105,6 +108,7 @@ Conversions between complex types are supported as well.
 ## Notes and tips
 
 * Casting always creates a new array; it does not modify the original.
+* Numbers are converted like Kotlin's `toInt()`, `toDouble()`, and the other `Number` conversions, so `2.9` becomes `2`.
 * When the dtype is already the target type, `toType` returns a copy based on the chosen strategy.
 
 <seealso style="cards" title="Next steps">

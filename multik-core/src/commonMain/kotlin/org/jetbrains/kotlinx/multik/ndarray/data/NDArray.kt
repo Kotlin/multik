@@ -2,7 +2,9 @@ package org.jetbrains.kotlinx.multik.ndarray.data
 
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
+import org.jetbrains.kotlinx.multik.ndarray.operations.CopyStrategy
 import org.jetbrains.kotlinx.multik.ndarray.operations.concatenate
+import org.jetbrains.kotlinx.multik.ndarray.operations.toType
 
 /** Convenience alias for a 1-dimensional [NDArray]. */
 public typealias D1Array<T> = NDArray<T, D1>
@@ -75,32 +77,38 @@ public class NDArray<T, D : Dimension> constructor(
         if (consistent) this.data.iterator() else NDArrayIterator(data, offset, strides, shape)
 
     /**
-     * Creates a new array with elements converted to the reified numeric type [E].
+     * Converts the elements of this array to [O].
      *
      * ```
-     * val intArray = mk.ndarray(mk[1, 2, 3])
-     * val doubleArray = intArray.asType<Double>() // [1.0, 2.0, 3.0]
+     * val a = mk.ndarray(mk[1, 2, 3])
+     * a.toType<Double>() // [1.0, 2.0, 3.0]
      * ```
      *
-     * @param E the target numeric type.
-     * @return a new [NDArray] with the converted elements.
+     * @param copy whether to copy the whole backing buffer or only the visible elements.
+     * @return a new array that does not share data with this one.
+     * @throws UnsupportedOperationException if this array is complex and [O] is a numeric type.
+     * @throws IllegalStateException if [O] is not a supported element type.
      */
-    public inline fun <reified E : Number> asType(): NDArray<E, D> {
-        val dataType = DataType.ofKClass(E::class)
-        return this.asType(dataType)
-    }
+    public inline fun <reified O : Any> toType(copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D> =
+        toType(DataType.ofKClass(O::class), copy)
 
     /**
-     * Creates a new array with elements converted to the given [dataType].
+     * Converts the elements of this array to [dtype]. [O] must match [dtype]; it is not checked.
      *
-     * @param E the target numeric type.
-     * @param dataType the target [DataType].
-     * @return a new [NDArray] with the converted elements.
+     * @param copy whether to copy the whole backing buffer or only the visible elements.
+     * @return a new array that does not share data with this one.
+     * @throws UnsupportedOperationException if this array is complex and [dtype] is a numeric type.
      */
-    public fun <E : Number> asType(dataType: DataType): NDArray<E, D> {
-        val newData = initMemoryView(this.data.size, dataType) { this.data[it] as E }
-        return NDArray(newData, this.offset, this.shape, this.strides, this.dim)
-    }
+    public fun <O : Any> toType(dtype: DataType, copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D> =
+        toType<T, O, D>(dtype, copy)
+
+    /** Converts the elements of this array to [E]. */
+    @Deprecated("Use toType instead.", ReplaceWith("toType<E>()"))
+    public inline fun <reified E : Number> asType(): NDArray<E, D> = toType<E>()
+
+    /** Converts the elements of this array to [dataType]. */
+    @Deprecated("Use toType instead.", ReplaceWith("toType<E>(dataType)"))
+    public fun <E : Number> asType(dataType: DataType): NDArray<E, D> = toType(dataType)
 
     override fun copy(): NDArray<T, D> =
         NDArray(this.data.copyOf(), this.offset, this.shape.copyOf(), this.strides.copyOf(), this.dim)
