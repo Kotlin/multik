@@ -257,28 +257,28 @@ public fun <D : Dimension> InplaceMath<Double, D>.ceil(): InplaceMath<Double, D>
 /** Adds element-wise absolute value to the operation batch for [Int] arrays. */
 @JvmName("inplaceAbsInt")
 public fun <D : Dimension> InplaceMath<Int, D>.abs(): InplaceMath<Int, D> {
-    batchOperation.add(Abs())
+    batchOperation.add(Abs { abs(it) })
     return this
 }
 
 /** Adds element-wise absolute value to the operation batch for [Long] arrays. */
 @JvmName("inplaceAbsLong")
 public fun <D : Dimension> InplaceMath<Long, D>.abs(): InplaceMath<Long, D> {
-    batchOperation.add(Abs())
+    batchOperation.add(Abs { abs(it) })
     return this
 }
 
 /** Adds element-wise absolute value to the operation batch for [Float] arrays. */
 @JvmName("inplaceAbsFloat")
 public fun <D : Dimension> InplaceMath<Float, D>.abs(): InplaceMath<Float, D> {
-    batchOperation.add(Abs())
+    batchOperation.add(Abs { abs(it) })
     return this
 }
 
 /** Adds element-wise absolute value to the operation batch for [Double] arrays. */
 @JvmName("inplaceAbsDouble")
 public fun <D : Dimension> InplaceMath<Double, D>.abs(): InplaceMath<Double, D> {
-    batchOperation.add(Abs())
+    batchOperation.add(Abs { abs(it) })
     return this
 }
 
@@ -415,16 +415,9 @@ internal class Ceil<T : Number> : Exp<T> {
     override fun invoke(left: T): T = applyFloatingPointOp(left, ::ceil, ::ceil)
 }
 
-/** Element-wise absolute value operation. Supports [Int], [Long], [Float], and [Double]. */
-@Suppress("UNCHECKED_CAST")
-internal class Abs<T : Number> : Exp<T> {
-    override fun invoke(left: T): T = when (left) {
-        is Int -> abs(left) as T
-        is Long -> abs(left) as T
-        is Float -> abs(left) as T
-        is Double -> abs(left) as T
-        else -> throw IllegalArgumentException("Unsupported type: ${left::class}")
-    }
+/** Element-wise absolute value operation, computed by [abs] for the element type of the array. */
+internal class Abs<T : Number>(private val abs: (T) -> T) : Exp<T> {
+    override fun invoke(left: T): T = abs(left)
 }
 
 // -- Type-dispatched arithmetic operators used by Sum, Sub, Mul, Div --
