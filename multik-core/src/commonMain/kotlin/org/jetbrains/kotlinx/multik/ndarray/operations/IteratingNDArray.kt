@@ -1780,8 +1780,7 @@ public enum class CopyStrategy { FULL, MEANINGFUL }
  *
  * @param copy whether to copy the full backing buffer or only meaningful elements.
  * @return a new [NDArray] with element type [O].
- * @throws UnsupportedOperationException if this array is complex and [O] is a numeric type.
- * @throws IllegalStateException if [O] is not a supported element type.
+ * @throws UnsupportedOperationException if [O] has no [DataType], or if this array is complex and [O] is numeric.
  * @see [CopyStrategy]
  */
 public inline fun <T, reified O : Any, D : Dimension> MultiArray<T, D>.toType(copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D> {

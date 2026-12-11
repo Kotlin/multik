@@ -383,60 +383,104 @@ internal inline fun <reified T : Any> ndarrayCommon4D(arg: List<List<List<List<T
 
 
 /**
- * Returns a new array given [shape] from collection.
+ * Creates an array of the given [shape] from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param shape array shape.
- * @return [NDArray] of [D] dimension.
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * ```
+ * val a = mk.ndarray<Double, D2>(listOf(1.0, 2.0, 3.0, 4.0), intArrayOf(2, 2)) // [[1.0, 2.0], [3.0, 4.0]]
+ * ```
+ *
+ * @param elements the elements; their number must equal the product of [shape].
+ * @param shape the array shape.
+ * @return a new [NDArray] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match [shape].
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Number` for elements of mixed types.
  */
-public inline fun <T : Number, reified D : Dimension> Multik.ndarray(
+public inline fun <reified T : Number, reified D : Dimension> Multik.ndarray(
     elements: Collection<T>, shape: IntArray
 ): NDArray<T, D> =
-    ndarrayCommon(elements, shape, dimensionClassOf(shape.size))
+    ndarrayCommon(elements, shape, dimensionClassOf(shape.size), DataType.ofKClass(T::class))
 
 /**
- * Returns a new array given [shape] from collection.
+ * Creates an array of complex numbers of the given [shape] from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param shape array shape.
- * @return [NDArray] of [D] dimension.
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must equal the product of [shape].
+ * @param shape the array shape.
+ * @return a new [NDArray] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match [shape].
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Complex` for a mix of complex types.
  */
 @JvmName("ndarrayComplex")
-public inline fun <T : Complex, reified D : Dimension> Multik.ndarray(
+public inline fun <reified T : Complex, reified D : Dimension> Multik.ndarray(
     elements: Collection<T>, shape: IntArray
 ): NDArray<T, D> =
-    ndarrayCommon(elements, shape, dimensionClassOf(shape.size))
+    ndarrayCommon(elements, shape, dimensionClassOf(shape.size), DataType.ofKClass(T::class))
 
 /**
- * Returns a new array given shape and dimension from collection.
+ * Creates an array of the given [shape] and [dim] from [elements] in row-major order.
  *
- * Note: Generic type of dimension [D] must match dim.
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
  *
- * @param elements collection of elements.
- * @param shape array shape.
- * @param dim array dimension.
- * @return [NDArray] of [D] dimension.
+ * ```
+ * val a = mk.ndarray(listOf(1.0, 2.0, 3.0, 4.0), intArrayOf(2, 2), D2) // [[1.0, 2.0], [3.0, 4.0]]
+ * ```
+ *
+ * @param elements the elements; their number must equal the product of [shape].
+ * @param shape the array shape.
+ * @param dim the dimension; must match the size of [shape].
+ * @return a new [NDArray] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match [shape], or [dim] doesn't match its size.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Number` for elements of mixed types.
  */
-public fun <T : Number, D : Dimension> Multik.ndarray(elements: Collection<T>, shape: IntArray, dim: D): NDArray<T, D> =
-    ndarrayCommon(elements, shape, dim)
-
-/**
- * Returns a new array given shape and dimension from collection.
- *
- * Note: Generic type of dimension [D] must match dim.
- *
- * @param elements collection of elements.
- * @param shape array shape.
- * @param dim array dimension.
- * @return [NDArray] of [D] dimension.
- */
-@JvmName("ndarrayComplex")
-public fun <T : Complex, D : Dimension> Multik.ndarray(
-    elements: Collection<T>,
-    shape: IntArray,
-    dim: D
+@JvmName("ndarrayReified")
+public inline fun <reified T : Number, D : Dimension> Multik.ndarray(
+    elements: Collection<T>, shape: IntArray, dim: D
 ): NDArray<T, D> =
-    ndarrayCommon(elements, shape, dim)
+    ndarrayCommon(elements, shape, dim, DataType.ofKClass(T::class))
+
+/**
+ * Creates an array of complex numbers of the given [shape] and [dim] from [elements] in row-major order.
+ *
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must equal the product of [shape].
+ * @param shape the array shape.
+ * @param dim the dimension; must match the size of [shape].
+ * @return a new [NDArray] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match [shape], or [dim] doesn't match its size.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Complex` for a mix of complex types.
+ */
+@JvmName("ndarrayComplexReified")
+public inline fun <reified T : Complex, D : Dimension> Multik.ndarray(
+    elements: Collection<T>, shape: IntArray, dim: D
+): NDArray<T, D> =
+    ndarrayCommon(elements, shape, dim, DataType.ofKClass(T::class))
+
+/**
+ * Creates an array of the given [shape], [dim] and [dtype] from [elements] in row-major order.
+ *
+ * For generic code, where the element type [T] isn't reified. [T] must match [dtype]: the elements are stored
+ * as they are, without conversion.
+ *
+ * ```
+ * fun <T : Number> vectorOf(elements: List<T>, dtype: DataType): D1Array<T> =
+ *     mk.ndarray(elements, intArrayOf(elements.size), D1, dtype)
+ * ```
+ *
+ * @param elements the elements; their number must equal the product of [shape].
+ * @param shape the array shape.
+ * @param dim the dimension; must match the size of [shape].
+ * @param dtype the element type of the array.
+ * @return a new [NDArray] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match [shape], or [dim] doesn't match its size.
+ */
+public fun <T, D : Dimension> Multik.ndarray(
+    elements: Collection<T>, shape: IntArray, dim: D, dtype: DataType
+): NDArray<T, D> =
+    ndarrayCommon(elements, shape, dim, dtype)
 
 @PublishedApi
 internal fun <T, D : Dimension> ndarrayCommon(elements: Collection<T>, shape: IntArray, dim: D, dtype : DataType? = null): NDArray<T, D> {
@@ -463,22 +507,33 @@ internal fun <T, D : Dimension> ndarrayCommon(elements: Collection<T>, shape: In
 //_________________________________________________D1___________________________________________________________________
 
 /**
- * Returns a new 1-dimension array given shape from a collection.
+ * Creates a 1D array from [elements].
  *
- * @param elements collection of number elements.
- * @return [D1Array]
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * ```
+ * val a = mk.ndarray(setOf(1.0, 2.5)) // [1.0, 2.5]
+ * ```
+ *
+ * @param elements the elements.
+ * @return a new [D1Array] with a copy of [elements].
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Number` for elements of mixed types.
  */
-public fun <T : Number> Multik.ndarray(elements: Collection<T>): D1Array<T> =
+@JvmName("ndarrayReified")
+public inline fun <reified T : Number> Multik.ndarray(elements: Collection<T>): D1Array<T> =
     ndarray(elements, intArrayOf(elements.size), D1)
 
 /**
- * Returns a new 1-dimension array given shape from a collection.
+ * Creates a 1D array of complex numbers from [elements].
  *
- * @param elements collection of complex elements.
- * @return [D1Array]
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements.
+ * @return a new [D1Array] with a copy of [elements].
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Complex` for a mix of complex types.
  */
-@JvmName("ndarrayComplex")
-public fun <T : Complex> Multik.ndarray(elements: Collection<T>): D1Array<T> =
+@JvmName("ndarrayComplexReified")
+public inline fun <reified T : Complex> Multik.ndarray(elements: Collection<T>): D1Array<T> =
     ndarray(elements, intArrayOf(elements.size), D1)
 
 /**
@@ -572,26 +627,39 @@ public fun Multik.ndarray(args: ComplexDoubleArray): D1Array<ComplexDouble> {
 //_________________________________________________D2___________________________________________________________________
 
 /**
- * Returns a new 2-dimensions array given shape from a collection.
+ * Creates a 2D array of shape ([dim1], [dim2]) from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 1-dimension.
- * @return [D2Array].
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * ```
+ * val a = mk.ndarray(listOf(1, 2, 3, 4, 5, 6), 2, 3) // [[1, 2, 3], [4, 5, 6]]
+ * ```
+ *
+ * @param elements the elements; their number must be `dim1 * dim2`.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @return a new [D2Array] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Number` for elements of mixed types.
  */
-public fun <T : Number> Multik.ndarray(elements: Collection<T>, dim1: Int, dim2: Int): D2Array<T> =
+@JvmName("ndarrayReified")
+public inline fun <reified T : Number> Multik.ndarray(elements: Collection<T>, dim1: Int, dim2: Int): D2Array<T> =
     ndarray(elements, intArrayOf(dim1, dim2), D2)
 
 /**
- * Returns a new 2-dimensions array given shape from a collection.
+ * Creates a 2D array of complex numbers of shape ([dim1], [dim2]) from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 1-dimension.
- * @return [D2Array].
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must be `dim1 * dim2`.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @return a new [D2Array] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Complex` for a mix of complex types.
  */
-@JvmName("ndarrayComplex")
-public fun <T : Complex> Multik.ndarray(elements: Collection<T>, dim1: Int, dim2: Int): D2Array<T> =
+@JvmName("ndarrayComplexReified")
+public inline fun <reified T : Complex> Multik.ndarray(elements: Collection<T>, dim1: Int, dim2: Int): D2Array<T> =
     ndarray(elements, intArrayOf(dim1, dim2), D2)
 
 /**
@@ -709,29 +777,40 @@ public fun Multik.ndarray(args: ComplexDoubleArray, dim1: Int, dim2: Int): D2Arr
 //_________________________________________________D3___________________________________________________________________
 
 /**
- * Returns a new 3-dimensions array given shape from a collection.
+ * Creates a 3D array of shape ([dim1], [dim2], [dim3]) from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 2-dimension.
- * @param dim3 value of 3-dimension.
- * @return [D3Array].
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must be `dim1 * dim2 * dim3`.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @param dim3 the size of the third axis.
+ * @return a new [D3Array] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Number` for elements of mixed types.
  */
-public fun <T : Number> Multik.ndarray(elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int): D3Array<T> =
-    ndarray(elements, intArrayOf(dim1, dim2, dim3), D3)
+@JvmName("ndarrayReified")
+public inline fun <reified T : Number> Multik.ndarray(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int
+): D3Array<T> = ndarray(elements, intArrayOf(dim1, dim2, dim3), D3)
 
 /**
- * Returns a new 3-dimensions array given shape from a collection.
+ * Creates a 3D array of complex numbers of shape ([dim1], [dim2], [dim3]) from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 2-dimension.
- * @param dim3 value of 3-dimension.
- * @return [D3Array].
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must be `dim1 * dim2 * dim3`.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @param dim3 the size of the third axis.
+ * @return a new [D3Array] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Complex` for a mix of complex types.
  */
-@JvmName("ndarrayComplex")
-public fun <T : Complex> Multik.ndarray(elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int): D3Array<T> =
-    ndarray(elements, intArrayOf(dim1, dim2, dim3), D3)
+@JvmName("ndarrayComplexReified")
+public inline fun <reified T : Complex> Multik.ndarray(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int
+): D3Array<T> = ndarray(elements, intArrayOf(dim1, dim2, dim3), D3)
 
 /**
  * Returns a new 3-dimensions array from [ByteArray].
@@ -856,16 +935,21 @@ public fun Multik.ndarray(args: ComplexDoubleArray, dim1: Int, dim2: Int, dim3: 
 //_________________________________________________D4___________________________________________________________________
 
 /**
- * Returns a new 4-dimensions array given shape from a collection.
+ * Creates a 4D array of shape ([dim1], [dim2], [dim3], [dim4]) from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 2-dimension.
- * @param dim3 value of 3-dimension.
- * @param dim4 value of 4-dimension.
- * @return [D4Array].
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must be `dim1 * dim2 * dim3 * dim4`.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @param dim3 the size of the third axis.
+ * @param dim4 the size of the fourth axis.
+ * @return a new [D4Array] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Number` for elements of mixed types.
  */
-public fun <T : Number> Multik.ndarray(
+@JvmName("ndarrayReified")
+public inline fun <reified T : Number> Multik.ndarray(
     elements: Collection<T>,
     dim1: Int,
     dim2: Int,
@@ -875,17 +959,21 @@ public fun <T : Number> Multik.ndarray(
     ndarray(elements, intArrayOf(dim1, dim2, dim3, dim4), D4)
 
 /**
- * Returns a new 4-dimensions array given shape from a collection.
+ * Creates a 4D array of complex numbers of shape ([dim1], [dim2], [dim3], [dim4]) from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 2-dimension.
- * @param dim3 value of 3-dimension.
- * @param dim4 value of 4-dimension.
- * @return [D4Array].
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must be `dim1 * dim2 * dim3 * dim4`.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @param dim3 the size of the third axis.
+ * @param dim4 the size of the fourth axis.
+ * @return a new [D4Array] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Complex` for a mix of complex types.
  */
-@JvmName("ndarrayComplex")
-public fun <T : Complex> Multik.ndarray(
+@JvmName("ndarrayComplexReified")
+public inline fun <reified T : Complex> Multik.ndarray(
     elements: Collection<T>,
     dim1: Int,
     dim2: Int,
@@ -1031,17 +1119,22 @@ public fun Multik.ndarray(
 //_________________________________________________DN___________________________________________________________________
 
 /**
- * Returns a new n-dimension array given shape from a collection.
+ * Creates an N-dimensional array of shape ([dim1], [dim2], [dim3], [dim4], *[dims]) from [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 2-dimension.
- * @param dim3 value of 3-dimension.
- * @param dim4 value of 4-dimension.
- * @param dims values of other dimensions.
- * @return [NDArray] of [DN] dimension.
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must equal the product of all sizes.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @param dim3 the size of the third axis.
+ * @param dim4 the size of the fourth axis.
+ * @param dims the sizes of the remaining axes.
+ * @return a new [NDArray] of dimension [DN] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Number` for elements of mixed types.
  */
-public fun <T : Number> Multik.ndarray(
+@JvmName("ndarrayReified")
+public inline fun <reified T : Number> Multik.ndarray(
     elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int, dim4: Int, vararg dims: Int
 ): NDArray<T, DN> {
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
@@ -1049,18 +1142,23 @@ public fun <T : Number> Multik.ndarray(
 }
 
 /**
- * Returns a new n-dimension array given shape from a collection.
+ * Creates an N-dimensional array of complex numbers of shape ([dim1], [dim2], [dim3], [dim4], *[dims]) from
+ * [elements] in row-major order.
  *
- * @param elements collection of elements.
- * @param dim1 value of 1-dimension.
- * @param dim2 value of 2-dimension.
- * @param dim3 value of 3-dimension.
- * @param dim4 value of 4-dimension.
- * @param dims values of other dimensions.
- * @return [NDArray] of [DN] dimension.
+ * The element type [T] sets the [DataType]. In generic code, where [T] isn't reified, use the overload with `dtype`.
+ *
+ * @param elements the elements; their number must equal the product of all sizes.
+ * @param dim1 the size of the first axis.
+ * @param dim2 the size of the second axis.
+ * @param dim3 the size of the third axis.
+ * @param dim4 the size of the fourth axis.
+ * @param dims the sizes of the remaining axes.
+ * @return a new [NDArray] of dimension [DN] with a copy of [elements].
+ * @throws IllegalArgumentException if the number of [elements] doesn't match the shape.
+ * @throws UnsupportedOperationException if [T] has no [DataType], as `Complex` for a mix of complex types.
  */
-@JvmName("ndarrayComplex")
-public fun <T : Complex> Multik.ndarray(
+@JvmName("ndarrayComplexReified")
+public inline fun <reified T : Complex> Multik.ndarray(
     elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int, dim4: Int, vararg dims: Int
 ): NDArray<T, DN> {
     val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
@@ -1635,3 +1733,79 @@ internal inline fun <reified T: Any> Iterable<T>.toCommonNDArray(): D1Array<T> {
     return ndarrayCommon(tmp, intArrayOf(tmp.size), D1, dtype) as D1Array<T>
 }
 
+
+private const val NON_REIFIED_OVERLOAD = "Kept for binaries compiled against the non-reified overload."
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarray")
+public fun <T : Number, D : Dimension> Multik.ndarrayNonReified(
+    elements: Collection<T>, shape: IntArray, dim: D
+): NDArray<T, D> = ndarrayCommon(elements, shape, dim)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarrayComplex")
+public fun <T : Complex, D : Dimension> Multik.ndarrayNonReified(
+    elements: Collection<T>, shape: IntArray, dim: D
+): NDArray<T, D> = ndarrayCommon(elements, shape, dim)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarray")
+public fun <T : Number> Multik.ndarrayNonReified(elements: Collection<T>): D1Array<T> =
+    ndarrayCommon(elements, intArrayOf(elements.size), D1)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarrayComplex")
+public fun <T : Complex> Multik.ndarrayNonReified(elements: Collection<T>): D1Array<T> =
+    ndarrayCommon(elements, intArrayOf(elements.size), D1)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarray")
+public fun <T : Number> Multik.ndarrayNonReified(elements: Collection<T>, dim1: Int, dim2: Int): D2Array<T> =
+    ndarrayCommon(elements, intArrayOf(dim1, dim2), D2)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarrayComplex")
+public fun <T : Complex> Multik.ndarrayNonReified(elements: Collection<T>, dim1: Int, dim2: Int): D2Array<T> =
+    ndarrayCommon(elements, intArrayOf(dim1, dim2), D2)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarray")
+public fun <T : Number> Multik.ndarrayNonReified(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int
+): D3Array<T> = ndarrayCommon(elements, intArrayOf(dim1, dim2, dim3), D3)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarrayComplex")
+public fun <T : Complex> Multik.ndarrayNonReified(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int
+): D3Array<T> = ndarrayCommon(elements, intArrayOf(dim1, dim2, dim3), D3)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarray")
+public fun <T : Number> Multik.ndarrayNonReified(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int, dim4: Int
+): D4Array<T> = ndarrayCommon(elements, intArrayOf(dim1, dim2, dim3, dim4), D4)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarrayComplex")
+public fun <T : Complex> Multik.ndarrayNonReified(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int, dim4: Int
+): D4Array<T> = ndarrayCommon(elements, intArrayOf(dim1, dim2, dim3, dim4), D4)
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarray")
+public fun <T : Number> Multik.ndarrayNonReified(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int, dim4: Int, vararg dims: Int
+): NDArray<T, DN> {
+    val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
+    return ndarrayCommon(elements, shape, DN(shape.size))
+}
+
+@Deprecated(NON_REIFIED_OVERLOAD, level = DeprecationLevel.HIDDEN)
+@JvmName("ndarrayComplex")
+public fun <T : Complex> Multik.ndarrayNonReified(
+    elements: Collection<T>, dim1: Int, dim2: Int, dim3: Int, dim4: Int, vararg dims: Int
+): NDArray<T, DN> {
+    val shape = intArrayOf(dim1, dim2, dim3, dim4) + dims
+    return ndarrayCommon(elements, shape, DN(shape.size))
+}

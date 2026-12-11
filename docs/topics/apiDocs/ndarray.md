@@ -20,6 +20,9 @@ mk.ndarray() — create arrays from lists, collections, and primitive arrays.
 `mk.ndarray()` is the most common way to create arrays. It infers type and dimension from the input.
 Use `mk[...]` to build nested list literals inline.
 
+The dtype comes from the element type of the input, not from the values: `List<Double>` gives a `Double` array
+on every platform, including JS.
+
 ## From nested lists with mk[]
 
 <!---FUN ndarray_from_mk_list_example-->
@@ -73,6 +76,28 @@ val t = mk.ndarray(listOf(1, 2, 3, 4, 5, 6), 1, 2, 3)  // D3Array, shape (1, 2, 
 
 Overloads for 2D, 3D, 4D, and N-D (5+ dimensions via varargs).
 
+## In generic code
+
+The overloads above need a concrete element type. In a generic function, where `T` isn't reified, pass the dtype:
+
+<!---FUN ndarray_with_dtype_example-->
+
+```kotlin
+fun <T : Number> vectorOf(elements: List<T>, dtype: DataType): D1Array<T> =
+    mk.ndarray(elements, intArrayOf(elements.size), D1, dtype)
+
+val v = vectorOf(listOf(1.5f, 2.5f), DataType.FloatDataType) // D1Array<Float>
+```
+
+<!---END-->
+
+| Parameter  | Type            | Description                                                  |
+|------------|-----------------|--------------------------------------------------------------|
+| `elements` | `Collection<T>` | Flat collection of values.                                   |
+| `shape`    | `IntArray`      | Target shape. Product must equal `elements.size`.            |
+| `dim`      | `D`             | Dimension. Must match `shape.size`.                          |
+| `dtype`    | `DataType`      | Element type. Must match `T`: the elements aren't converted. |
+
 ## From primitive arrays
 
 1D:
@@ -116,6 +141,9 @@ val m = mk.ndarray(arrayOf(intArrayOf(1, 2), intArrayOf(3, 4)))  // D2Array<Int>
 
 * The product of the shape must exactly equal the number of elements. A mismatch throws `IllegalArgumentException`.
 * Nested list inputs are validated for consistent sizes — jagged lists are rejected.
+* Elements must have one type. `mk[1.0, 2]` has the element type `Number`, which has no dtype: with Kotlin 2.3 and
+  later, such a call doesn't compile, and with an earlier language version or an explicit `List<Number>` it throws
+  `UnsupportedOperationException`. Write `mk[1.0, 2.0]`, or convert the elements with `map { it.toDouble() }`.
 
 <seealso style="cards">
 <category ref="api-docs">

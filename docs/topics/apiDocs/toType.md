@@ -50,7 +50,8 @@ fun <T, O : Any, D : Dimension> MultiArray<T, D>.toType(
 
 **Returns:** `NDArray<O, D>` — a new array with the same shape and converted element type.
 
-**Throws:** `UnsupportedOperationException` if a complex array is converted to a numeric type.
+**Throws:** `UnsupportedOperationException` if a complex array is converted to a numeric type, or if the target type
+has no `DataType`.
 
 ## Example
 
