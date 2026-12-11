@@ -85,6 +85,11 @@ fun <T : Any> of(element: T): DataType
 
 Infers the `DataType` from an element instance.
 
+> On Kotlin/JS, the runtime class of a number is `Int` for a whole value in the `Int` range and `Double` otherwise:
+> `of(1.0)` returns `IntDataType`, and the result is never `FloatDataType`, `ShortDataType` or `ByteDataType`.
+> When the element type is known, use `ofKClass(T::class)`.
+> {style="note"}
+
 ### ofKClass
 
 ```kotlin

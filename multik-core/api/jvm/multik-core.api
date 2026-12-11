@@ -3,12 +3,13 @@ public final class org/jetbrains/kotlinx/multik/api/ConstructorsKt {
 	public static final fun empty (Lorg/jetbrains/kotlinx/multik/api/Multik;[ILorg/jetbrains/kotlinx/multik/ndarray/data/DataType;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun identity (Lorg/jetbrains/kotlinx/multik/api/Multik;ILorg/jetbrains/kotlinx/multik/ndarray/data/DataType;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun meshgrid (Lorg/jetbrains/kotlinx/multik/api/Multik;Lorg/jetbrains/kotlinx/multik/ndarray/data/MultiArray;Lorg/jetbrains/kotlinx/multik/ndarray/data/MultiArray;)Lkotlin/Pair;
-	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;II)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;III)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII[I)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;[ILorg/jetbrains/kotlinx/multik/ndarray/data/Dimension;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;II)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;III)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII[I)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;[ILorg/jetbrains/kotlinx/multik/ndarray/data/Dimension;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;[ILorg/jetbrains/kotlinx/multik/ndarray/data/Dimension;Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Lorg/jetbrains/kotlinx/multik/ndarray/complex/ComplexDoubleArray;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Lorg/jetbrains/kotlinx/multik/ndarray/complex/ComplexDoubleArray;II)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;Lorg/jetbrains/kotlinx/multik/ndarray/complex/ComplexDoubleArray;III)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
@@ -51,12 +52,12 @@ public final class org/jetbrains/kotlinx/multik/api/ConstructorsKt {
 	public static final fun ndarray (Lorg/jetbrains/kotlinx/multik/api/Multik;[SIIII[I)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun ndarrayCommon (Ljava/util/Collection;[ILorg/jetbrains/kotlinx/multik/ndarray/data/Dimension;Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static synthetic fun ndarrayCommon$default (Ljava/util/Collection;[ILorg/jetbrains/kotlinx/multik/ndarray/data/Dimension;Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;ILjava/lang/Object;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;II)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;III)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII[I)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
-	public static final fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;[ILorg/jetbrains/kotlinx/multik/ndarray/data/Dimension;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;II)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;III)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;IIII[I)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
+	public static final synthetic fun ndarrayComplex (Lorg/jetbrains/kotlinx/multik/api/Multik;Ljava/util/Collection;[ILorg/jetbrains/kotlinx/multik/ndarray/data/Dimension;)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun ndarrayOf (Lorg/jetbrains/kotlinx/multik/api/Multik;[B)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun ndarrayOf (Lorg/jetbrains/kotlinx/multik/api/Multik;[D)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
 	public static final fun ndarrayOf (Lorg/jetbrains/kotlinx/multik/api/Multik;[F)Lorg/jetbrains/kotlinx/multik/ndarray/data/NDArray;
@@ -1311,6 +1312,10 @@ public final class org/jetbrains/kotlinx/multik/ndarray/data/DataType$Companion 
 	public final fun of (I)Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;
 	public final fun of (Ljava/lang/Object;)Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;
 	public final fun ofKClass (Lkotlin/reflect/KClass;)Lorg/jetbrains/kotlinx/multik/ndarray/data/DataType;
+}
+
+public final class org/jetbrains/kotlinx/multik/ndarray/data/DataTypeKt {
+	public static final fun unsupportedElementType (Lkotlin/reflect/KClass;)Ljava/lang/Void;
 }
 
 public final class org/jetbrains/kotlinx/multik/ndarray/data/DataType_jvmKt {

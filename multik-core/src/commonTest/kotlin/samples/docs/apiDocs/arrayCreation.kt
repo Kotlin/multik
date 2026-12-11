@@ -22,6 +22,7 @@ import org.jetbrains.kotlinx.multik.api.rand
 import org.jetbrains.kotlinx.multik.api.toNDArray
 import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.ndarray.data.D1
+import org.jetbrains.kotlinx.multik.ndarray.data.D1Array
 import org.jetbrains.kotlinx.multik.ndarray.data.D2
 import org.jetbrains.kotlinx.multik.ndarray.data.D3
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
@@ -202,6 +203,16 @@ class ArrayCreation {
         // SampleStart
         val m = mk.ndarray(listOf(1, 2, 3, 4, 5, 6), 2, 3)     // D2Array, shape (2, 3)
         val t = mk.ndarray(listOf(1, 2, 3, 4, 5, 6), 1, 2, 3)  // D3Array, shape (1, 2, 3)
+        // SampleEnd
+    }
+
+    @Test
+    fun ndarray_with_dtype_example() {
+        // SampleStart
+        fun <T : Number> vectorOf(elements: List<T>, dtype: DataType): D1Array<T> =
+            mk.ndarray(elements, intArrayOf(elements.size), D1, dtype)
+
+        val v = vectorOf(listOf(1.5f, 2.5f), DataType.FloatDataType) // D1Array<Float>
         // SampleEnd
     }
 
