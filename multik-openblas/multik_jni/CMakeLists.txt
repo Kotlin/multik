@@ -25,6 +25,7 @@ set(BINARY 64)
 set(F_COMPILER GFORTRAN)
 set(USE_OPENMP 0)
 set(NUM_THREADS 64)
+set(OPENBLAS_CFLAGS "-DGETRF_MEM_ALLOC_THRESHOLD=0")
 set(DYNAMIC_LIST )
 set(NOFORTRAN 0)
 set(TARGET_CPU )
@@ -48,7 +49,7 @@ elseif (${TARGET_OS} STREQUAL "macosArm64" OR ${PLATFORM} MATCHES "Darwin-arm64"
     set(FEXTRALIB "-lgfortran")
     set(NO_AVX512 1)
     set(DYNAMIC_ARCH 1)
-    set(OPENBLAS_CFLAGS "-mno-outline-atomics")
+    string(APPEND OPENBLAS_CFLAGS " -mno-outline-atomics")
 # linuxArm64: uncomment when needed
 # elseif(${TARGET_OS} STREQUAL "linuxArm64")
 #     set(suffix linuxArm64)
@@ -100,7 +101,7 @@ else ()
             DYNAMIC_ARCH=${DYNAMIC_ARCH}
             DYNAMIC_LIST=${DYNAMIC_LIST}
             NUM_THREADS=${NUM_THREADS}
-            BLAS3_MEM_ALLOC_THRESHOLD=32
+            "CFLAGS=${OPENBLAS_CFLAGS}"
     )
     if(TARGET_CPU)
         list(APPEND OPENBLAS_BUILD_ARGS TARGET=${TARGET_CPU})
@@ -110,9 +111,6 @@ else ()
     endif()
     if(AR)
         list(APPEND OPENBLAS_BUILD_ARGS AR=${AR})
-    endif()
-    if(OPENBLAS_CFLAGS)
-        list(APPEND OPENBLAS_BUILD_ARGS "CFLAGS=${OPENBLAS_CFLAGS}")
     endif()
     if(NOFORTRAN)
         list(APPEND OPENBLAS_BUILD_ARGS NOFORTRAN=1)
