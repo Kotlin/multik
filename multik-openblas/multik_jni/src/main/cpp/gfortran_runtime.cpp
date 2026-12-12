@@ -2,15 +2,15 @@
 #include <cstring>
 
 #if defined(_WIN32)
-#define MK_HIDDEN_USED __attribute__((used))
+#define MK_HIDDEN
 #else
-#define MK_HIDDEN_USED __attribute__((used, visibility("hidden")))
+#define MK_HIDDEN __attribute__((visibility("hidden")))
 #endif
 
 // Called by OpenBLAS's gfortran-compiled LAPACK; defined here so that linking does not need libgfortran.
-extern "C" MK_HIDDEN_USED void _gfortran_concat_string(size_t destlen, char *dest,
-                                                       size_t len1, const char *s1,
-                                                       size_t len2, const char *s2) {
+extern "C" MK_HIDDEN void _gfortran_concat_string(size_t destlen, char *dest,
+                                                  size_t len1, const char *s1,
+                                                  size_t len2, const char *s2) {
   if (len1 >= destlen) {
     std::memcpy(dest, s1, destlen);
     return;

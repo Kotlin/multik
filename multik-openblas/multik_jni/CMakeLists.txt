@@ -158,7 +158,6 @@ set(SRC_FILES_FOR_SHARED
         src/main/cpp/mk_math.cpp
         src/main/cpp/mk_linalg.cpp
         src/main/cpp/mk_stat.cpp
-        src/main/cpp/gfortran_runtime.cpp
         )
 set(SRC_FILES_FOR_STATIC
         src/main/cpp/mk_math.cpp
@@ -224,6 +223,10 @@ endif ()
 ########################
 
 #### BUILD SHARED LIBRARY ####
+# Kotlin/Native links this archive next to libopenblas.a, see cinterop/libmultik.def.
+add_library(multik_gfortran_runtime STATIC src/main/cpp/gfortran_runtime.cpp)
+set_target_properties(multik_gfortran_runtime PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 set(LIB_NAME multik_jni-${suffix})
 
 add_library(${LIB_NAME} SHARED ${SRC_FILES_FOR_SHARED})
@@ -240,6 +243,7 @@ target_compile_options(${LIB_NAME} PRIVATE
 target_include_directories(${LIB_NAME} PUBLIC ${JNI_INCLUDE_DIRS})
 target_link_libraries(${LIB_NAME} optimized
         ${STATIC_OPENBLAS}
+        multik_gfortran_runtime
         ${LIB_GFORTRAN}
         ${LIB_QUADMATH}
         ${LIB_GCC}

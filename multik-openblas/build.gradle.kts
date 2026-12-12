@@ -78,7 +78,6 @@ kotlin {
                     extraOpts("-Xcompile-source", "$cppDir/mk_math.cpp")
                     extraOpts("-Xcompile-source", "$cppDir/mk_linalg.cpp")
                     extraOpts("-Xcompile-source", "$cppDir/mk_stat.cpp")
-                    extraOpts("-Xcompile-source", "$cppDir/gfortran_runtime.cpp")
                 }
             }
         }
