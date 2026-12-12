@@ -11,7 +11,7 @@ if (NOT DEFINED TARGET_OS)
 endif ()
 
 #### PARAMETERS FOR OPENBLAS ####
-set(OPENBLAS_VERSION 0.3.31)
+set(OPENBLAS_VERSION 0.3.34)
 
 if (${TARGET_OS} STREQUAL "mingwX64" OR ${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
     set(URL_OPENBLAS "https://github.com/OpenMathLib/OpenBLAS/releases/download/v${OPENBLAS_VERSION}/OpenBLAS-${OPENBLAS_VERSION}-x64.zip")
@@ -25,6 +25,7 @@ set(BINARY 64)
 set(F_COMPILER GFORTRAN)
 set(USE_OPENMP 0)
 set(NUM_THREADS 64)
+set(OPENBLAS_CFLAGS "-DGETRF_MEM_ALLOC_THRESHOLD=0")
 set(DYNAMIC_LIST )
 set(NOFORTRAN 0)
 set(TARGET_CPU )
@@ -48,6 +49,7 @@ elseif (${TARGET_OS} STREQUAL "macosArm64" OR ${PLATFORM} MATCHES "Darwin-arm64"
     set(FEXTRALIB "-lgfortran")
     set(NO_AVX512 1)
     set(DYNAMIC_ARCH 1)
+    string(APPEND OPENBLAS_CFLAGS " -mno-outline-atomics")
 # linuxArm64: uncomment when needed
 # elseif(${TARGET_OS} STREQUAL "linuxArm64")
 #     set(suffix linuxArm64)
@@ -99,7 +101,7 @@ else ()
             DYNAMIC_ARCH=${DYNAMIC_ARCH}
             DYNAMIC_LIST=${DYNAMIC_LIST}
             NUM_THREADS=${NUM_THREADS}
-            BLAS3_MEM_ALLOC_THRESHOLD=32
+            "CFLAGS=${OPENBLAS_CFLAGS}"
     )
     if(TARGET_CPU)
         list(APPEND OPENBLAS_BUILD_ARGS TARGET=${TARGET_CPU})
@@ -154,6 +156,7 @@ set(SRC_FILES_FOR_SHARED
         src/main/cpp/mk_math.cpp
         src/main/cpp/mk_linalg.cpp
         src/main/cpp/mk_stat.cpp
+        src/main/cpp/gfortran_runtime.cpp
         )
 set(SRC_FILES_FOR_STATIC
         src/main/cpp/mk_math.cpp
