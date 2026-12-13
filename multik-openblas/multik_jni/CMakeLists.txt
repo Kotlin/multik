@@ -11,7 +11,7 @@ if (NOT DEFINED TARGET_OS)
 endif ()
 
 #### PARAMETERS FOR OPENBLAS ####
-set(OPENBLAS_VERSION 0.3.31)
+set(OPENBLAS_VERSION 0.3.34)
 
 if (${TARGET_OS} STREQUAL "mingwX64" OR ${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
     set(URL_OPENBLAS "https://github.com/OpenMathLib/OpenBLAS/releases/download/v${OPENBLAS_VERSION}/OpenBLAS-${OPENBLAS_VERSION}-x64.zip")
@@ -48,6 +48,7 @@ elseif (${TARGET_OS} STREQUAL "macosArm64" OR ${PLATFORM} MATCHES "Darwin-arm64"
     set(FEXTRALIB "-lgfortran")
     set(NO_AVX512 1)
     set(DYNAMIC_ARCH 1)
+    set(OPENBLAS_CFLAGS "-mno-outline-atomics")
 # linuxArm64: uncomment when needed
 # elseif(${TARGET_OS} STREQUAL "linuxArm64")
 #     set(suffix linuxArm64)
@@ -109,6 +110,9 @@ else ()
     endif()
     if(AR)
         list(APPEND OPENBLAS_BUILD_ARGS AR=${AR})
+    endif()
+    if(OPENBLAS_CFLAGS)
+        list(APPEND OPENBLAS_BUILD_ARGS "CFLAGS=${OPENBLAS_CFLAGS}")
     endif()
     if(NOFORTRAN)
         list(APPEND OPENBLAS_BUILD_ARGS NOFORTRAN=1)
@@ -219,6 +223,10 @@ endif ()
 ########################
 
 #### BUILD SHARED LIBRARY ####
+# Kotlin/Native links this archive next to libopenblas.a, see cinterop/libmultik.def.
+add_library(multik_gfortran_runtime STATIC src/main/cpp/gfortran_runtime.cpp)
+set_target_properties(multik_gfortran_runtime PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 set(LIB_NAME multik_jni-${suffix})
 
 add_library(${LIB_NAME} SHARED ${SRC_FILES_FOR_SHARED})
@@ -235,6 +243,7 @@ target_compile_options(${LIB_NAME} PRIVATE
 target_include_directories(${LIB_NAME} PUBLIC ${JNI_INCLUDE_DIRS})
 target_link_libraries(${LIB_NAME} optimized
         ${STATIC_OPENBLAS}
+        multik_gfortran_runtime
         ${LIB_GFORTRAN}
         ${LIB_QUADMATH}
         ${LIB_GCC}
