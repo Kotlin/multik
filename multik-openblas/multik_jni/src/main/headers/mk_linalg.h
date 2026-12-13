@@ -38,13 +38,13 @@ int plu_matrix_complex_float(int m, int n, float *A, int lda, int *IPIV);
 
 int plu_matrix_complex_double(int m, int n, double *A, int lda, int *IPIV);
 
-//int svd_matrix_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt);
+int svd_matrix_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt);
 
-//int svd_matrix_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt);
+int svd_matrix_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt);
 
-//int svd_matrix_complex_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt);
+int svd_matrix_complex_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt);
 
-//int svd_matrix_complex_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt);
+int svd_matrix_complex_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt);
 
 int solve_linear_system_float(int n, int nrhs, float *A, int lda, float *b, int ldb);
 
@@ -62,10 +62,13 @@ int inverse_matrix_complex_float(int n, float *A, int lda);
 
 int inverse_matrix_complex_double(int n, double *A, int lda);
 
-// TODO(_concat_fortran_string)
-//int eigen_float(int n, float *A, float *W, char computeV, float *VR);
+int eigen_float(int n, float *A, float *W, char computeV, float *VR);
 
-//int eigen_double(int n, double *A, double *W, char computeV, double *VR);
+int eigen_double(int n, double *A, double *W, char computeV, double *VR);
+
+int eigen_complex_float(int n, float *A, float *W, char computeV, float *VR);
+
+int eigen_complex_double(int n, double *A, double *W, char computeV, double *VR);
 
 void matrix_dot_float(bool trans_a, int offsetA, float *A, int lda, int m, int n, int k,
 					  bool trans_b, int offsetB, float *B, int ldb, float *C);

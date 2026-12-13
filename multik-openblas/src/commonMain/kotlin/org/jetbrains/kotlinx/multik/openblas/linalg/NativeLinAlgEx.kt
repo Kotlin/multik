@@ -221,7 +221,12 @@ internal object NativeLinAlgEx : LinAlgEx {
     private fun <T, O: Any> svdCommon(mat: MultiArray<T, D2>, dtype: DataType): Triple<D2Array<O>, D1Array<O>, D2Array<O>> {
         val (m, n) = mat.shape
         val a = mat.toType<T, O, D2>(dtype, CopyStrategy.MEANINGFUL)
-        val s = mk.zeros<O, D1>(intArrayOf(min(m, n)), dtype)
+        val sDtype = when (dtype) {
+            DataType.ComplexFloatDataType -> DataType.FloatDataType
+            DataType.ComplexDoubleDataType -> DataType.DoubleDataType
+            else -> dtype
+        }
+        val s = mk.zeros<Number, D1>(intArrayOf(min(m, n)), sDtype)
         val u = mk.zeros<O, D2>(intArrayOf(m, m), dtype)
         val ldu = u.strides[0]
         val vt = mk.zeros<O, D2>(intArrayOf(n, n), dtype)
@@ -256,57 +261,60 @@ internal object NativeLinAlgEx : LinAlgEx {
         }
 
         when {
-            info == -4 -> throw IllegalArgumentException("mat has a NaN entry.")
+            info == -5 -> throw IllegalArgumentException("Matrix contains NaN.")
             info < 0 -> error("LAPACK gesdd rejected argument ${-info} passed by Multik.")
             info > 0 -> throw ArithmeticException("Singular value decomposition did not converge.")
         }
 
-        return Triple(u, s, vt)
+        val sigma = if (dtype.isComplex()) s.toType<Number, O, D1>(dtype) else s as D1Array<O>
+        return Triple(u, sigma, vt)
     }
 
     override fun <T : Number> eig(mat: MultiArray<T, D2>): Pair<D1Array<ComplexDouble>, D2Array<ComplexDouble>> =
-        eigCommon<ComplexDouble, ComplexDouble>(mat.toType(CopyStrategy.MEANINGFUL), true)
+        eigCommon<ComplexDouble>(mat.toType<T, Double, D2>(CopyStrategy.MEANINGFUL), true)
             as Pair<D1Array<ComplexDouble>, D2Array<ComplexDouble>>
 
     override fun eigF(mat: MultiArray<Float, D2>): Pair<D1Array<ComplexFloat>, D2Array<ComplexFloat>> =
-        eigCommon<ComplexFloat, ComplexFloat>(mat.toType(CopyStrategy.MEANINGFUL), true)
-            as Pair<D1Array<ComplexFloat>, D2Array<ComplexFloat>>
+        eigCommon<ComplexFloat>(mat.deepCopy(), true) as Pair<D1Array<ComplexFloat>, D2Array<ComplexFloat>>
 
     override fun <T : Complex> eigC(mat: MultiArray<T, D2>): Pair<D1Array<T>, D2Array<T>> =
-        eigCommon<T, T>(mat.deepCopy(), true) as Pair<D1Array<T>, D2Array<T>>
+        eigCommon<T>(mat.deepCopy(), true) as Pair<D1Array<T>, D2Array<T>>
 
     override fun <T : Number> eigVals(mat: MultiArray<T, D2>): D1Array<ComplexDouble> =
-        eigCommon<ComplexDouble, ComplexDouble>(mat.toType(CopyStrategy.MEANINGFUL), false).first
+        eigCommon<ComplexDouble>(mat.toType<T, Double, D2>(CopyStrategy.MEANINGFUL), false).first
 
     override fun eigValsF(mat: MultiArray<Float, D2>): D1Array<ComplexFloat> =
-        eigCommon<ComplexFloat, ComplexFloat>(mat.toType(CopyStrategy.MEANINGFUL), false).first
+        eigCommon<ComplexFloat>(mat.deepCopy(), false).first
 
     override fun <T : Complex> eigValsC(mat: MultiArray<T, D2>): D1Array<T> =
-        eigCommon<T, T>(mat.deepCopy(), false).first
+        eigCommon<T>(mat.deepCopy(), false).first
 
-    private fun <T, O : Complex> eigCommon(mat: MultiArray<T, D2>, computeVectors: Boolean): Pair<D1Array<O>, D2Array<O>?> {
+    private fun <O : Complex> eigCommon(mat: MultiArray<*, D2>, computeVectors: Boolean): Pair<D1Array<O>, D2Array<O>?> {
         requireSquare(mat.shape)
 
         val n = mat.shape.first()
         val computeV = if (computeVectors) 'V' else 'N'
-        val w: D1Array<O>
-        val vr: D2Array<O>?
+        val dtype = when (mat.dtype) {
+            DataType.FloatDataType, DataType.ComplexFloatDataType -> DataType.ComplexFloatDataType
+            DataType.DoubleDataType, DataType.ComplexDoubleDataType -> DataType.ComplexDoubleDataType
+            else -> throw UnsupportedOperationException("`eig` is not supported for ${mat.dtype.name}.")
+        }
+        val w = mk.zeros<O, D1>(intArrayOf(n), dtype)
+        val vr = if (computeVectors) mk.zeros<O, D2>(intArrayOf(n, n), dtype) else null
 
         val info = when (mat.dtype) {
-            DataType.ComplexFloatDataType -> {
-                w = mk.zeros(intArrayOf(n), DataType.ComplexFloatDataType)
-                vr = if (computeVectors) mk.zeros(intArrayOf(n, n), DataType.ComplexFloatDataType) else null
+            DataType.FloatDataType ->
                 JniLinAlg.eig(n, mat.data.getFloatArray(), w.data.getFloatArray(), computeV, vr?.data?.getFloatArray())
-            }
-            DataType.ComplexDoubleDataType -> {
-                w = mk.zeros(intArrayOf(n), DataType.ComplexDoubleDataType)
-                vr = if (computeVectors) mk.zeros(intArrayOf(n, n), DataType.ComplexDoubleDataType) else null
+            DataType.DoubleDataType ->
                 JniLinAlg.eig(n, mat.data.getDoubleArray(), w.data.getDoubleArray(), computeV, vr?.data?.getDoubleArray())
-            }
-            else -> throw UnsupportedOperationException("`eig` is not supported for ${mat.dtype.name}.")
+            DataType.ComplexFloatDataType ->
+                JniLinAlg.eigC(n, mat.data.getFloatArray(), w.data.getFloatArray(), computeV, vr?.data?.getFloatArray())
+            else ->
+                JniLinAlg.eigC(n, mat.data.getDoubleArray(), w.data.getDoubleArray(), computeV, vr?.data?.getDoubleArray())
         }
 
         when {
+            info == -5 -> throw IllegalArgumentException("Matrix contains NaN.")
             info < 0 -> error("LAPACK geev rejected argument ${-info} passed by Multik.")
             info > 0 -> throw ArithmeticException(
                 "Eigenvalue computation did not converge: only eigenvalues ${info + 1}..$n were computed."

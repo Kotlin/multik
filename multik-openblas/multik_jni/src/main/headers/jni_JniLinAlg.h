@@ -169,6 +169,38 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eig
+ * Signature: (I[F[FC[F)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eig__I_3F_3FC_3F
+	(JNIEnv *, jobject, jint, jfloatArray, jfloatArray, jchar, jfloatArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eig
+ * Signature: (I[D[DC[D)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eig__I_3D_3DC_3D
+	(JNIEnv *, jobject, jint, jdoubleArray, jdoubleArray, jchar, jdoubleArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eigC
+ * Signature: (I[F[FC[F)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eigC__I_3F_3FC_3F
+	(JNIEnv *, jobject, jint, jfloatArray, jfloatArray, jchar, jfloatArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eigC
+ * Signature: (I[D[DC[D)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eigC__I_3D_3DC_3D
+	(JNIEnv *, jobject, jint, jdoubleArray, jdoubleArray, jchar, jdoubleArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    solve
  * Signature: (II[FI[FI)I
  */

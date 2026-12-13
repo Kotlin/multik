@@ -60,7 +60,6 @@ elseif (${TARGET_OS} STREQUAL "macosArm64" OR ${PLATFORM} MATCHES "Darwin-arm64"
 elseif (${TARGET_OS} MATCHES "mingwX64")
     set(suffix mingwX64)
     set(FC "gfortran -m64")
-    set(FEXTRALIB "-lgfortran -lquadmath")
     set(NO_AVX512 1)
     set(DYNAMIC_ARCH 1)
 else()
@@ -163,51 +162,15 @@ set(SRC_FILES_FOR_STATIC
         src/main/cpp/mk_stat.cpp)
 ########################
 
-### FIND GFORTRAN AND QUADMATH LIBRARIES ###
-if(${TARGET_OS} STREQUAL "androidArm64")
-    set(LIB_GFORTRAN "")
-    set(LIB_QUADMATH "")
-elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
-    set(LIB_GFORTRAN -static-libgfortran)
-    set(LIB_QUADMATH "")
-elseif(${TARGET_OS} STREQUAL "mingwX64")
-    # Pre-built OpenBLAS is used on Windows; gfortran runtime is linked via -static in LIB_GCC
-    set(LIB_GFORTRAN "")
-    set(LIB_QUADMATH "")
-else()
-    find_program(GFORTRAN_EXECUTABLE NAMES gfortran)
-    if (NOT GFORTRAN_EXECUTABLE)
-        message(FATAL_ERROR "gfortran not found. It is required to locate libgfortran.a and libquadmath.a for linking.")
-    endif ()
-
-    execute_process(
-        COMMAND ${GFORTRAN_EXECUTABLE} -print-file-name=libgfortran.a
-        OUTPUT_VARIABLE LIB_GFORTRAN
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    if(NOT LIB_GFORTRAN OR LIB_GFORTRAN STREQUAL "libgfortran.a")
-        message(FATAL_ERROR "libgfortran.a not found by ${GFORTRAN_EXECUTABLE}. It is required to link multik_jni.")
-    endif()
-
-    execute_process(
-        COMMAND ${GFORTRAN_EXECUTABLE} -print-file-name=libquadmath.a
-        OUTPUT_VARIABLE LIB_QUADMATH
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    if(NOT LIB_QUADMATH OR LIB_QUADMATH STREQUAL "libquadmath.a")
-        set(LIB_QUADMATH "")
-    endif()
-endif()
-
 ### TARGETS
 if (${TARGET_OS} STREQUAL "mingwX64")
     set(LIB_GCC "-static-libgcc -static-libstdc++ -static -lpthread")
 elseif(${TARGET_OS} STREQUAL "androidArm64")
     # libc++ is linked statically: nothing ships libc++_shared.so next to the library.
     # 16 KB ELF alignment: devices with 16 KB pages refuse to load 4 KB-aligned libraries.
-    set(LIB_GCC "-ldl -lm -static-libstdc++ -Wl,-z,max-page-size=16384")
+    set(LIB_GCC "-ldl -lm -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined")
+elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
+    set(LIB_GCC "-static-libgcc -Wl,--no-undefined")
 else()
     set(LIB_GCC "-static-libgcc")
 endif()
@@ -242,8 +205,6 @@ target_include_directories(${LIB_NAME} PUBLIC ${JNI_INCLUDE_DIRS})
 target_link_libraries(${LIB_NAME} optimized
         ${STATIC_OPENBLAS}
         multik_gfortran_runtime
-        ${LIB_GFORTRAN}
-        ${LIB_QUADMATH}
         ${LIB_GCC}
 )
 add_dependencies(${LIB_NAME} openblas)

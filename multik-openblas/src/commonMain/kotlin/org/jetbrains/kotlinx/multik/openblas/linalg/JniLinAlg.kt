@@ -38,8 +38,21 @@ internal expect object JniLinAlg {
     fun svdC(m: Int, n: Int, a: FloatArray, lda: Int, s: FloatArray, u: FloatArray, ldu: Int, vt: FloatArray, ldvt: Int): Int
     fun svdC(m: Int, n: Int, a: DoubleArray, lda: Int, s: DoubleArray, u: DoubleArray, ldu: Int, vt: DoubleArray, ldvt: Int): Int
 
+    /**
+     * @param n number of rows and columns of the matrix [a]
+     * @param a square matrix, real in [eig] and complex in [eigC]
+     * @param w eigenvalues, complex: 2 * [n] elements
+     * @param computeV 'V' to compute right eigenvectors into [vr], 'N' to skip them
+     * @param vr complex right eigenvectors in columns: 2 * [n] * [n] elements, or `null` when [computeV] is 'N'
+     * @return int:
+     * = 0 - successful exit
+     * < 0 - if number = -i, the i-th argument of LAPACKE_?geev had an illegal value; -5 means [a] contains NaN
+     * > 0 - the QR algorithm failed to compute all the eigenvalues
+     */
     fun eig(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int
     fun eig(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int
+    fun eigC(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int
+    fun eigC(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int
 
     /**
      * @param n
