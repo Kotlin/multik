@@ -3,6 +3,48 @@
 #include "lapacke.h"
 #include "algorithm"
 #include <cstring>
+#include <pthread.h>
+
+static pthread_once_t lu_mutex_once = PTHREAD_ONCE_INIT;
+static pthread_mutex_t lu_mutex;
+
+static void init_lu_mutex() {
+  pthread_mutexattr_t attr;
+  pthread_mutexattr_init(&attr);
+  pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+  pthread_mutex_init(&lu_mutex, &attr);
+  pthread_mutexattr_destroy(&attr);
+}
+
+// Sizes from which OpenBLAS 0.3.34 runs getrf, gesv and trtri (called by getri) on several threads,
+// see interface/lapack/{getrf,zgetrf,gesv,trtri,ztrtri}.c.
+static bool runs_in_parallel(LuLock::Op op, LuLock::Type type, long long m, long long n) {
+  bool is_complex = type == LuLock::kComplexFloat || type == LuLock::kComplexDouble;
+  bool is_single = type == LuLock::kFloat || type == LuLock::kComplexFloat;
+  long long getrf = is_complex ? 10000 : is_single ? 80000 : 20000;
+  switch (op) {
+    case LuLock::kPlu:
+      return m * n >= getrf;
+    case LuLock::kSolve:
+      return n * n >= (is_single ? 40000 : 10000);
+    case LuLock::kInv:
+      return n * n >= getrf || n >= (is_complex ? 64 : 151);
+  }
+  return true;
+}
+
+// Parallel getrf in OpenBLAS stalls when several threads call it at once, so LU-based calls take turns.
+LuLock::LuLock(Op op, Type type, long long m, long long n)
+    : locked_(runs_in_parallel(op, type, m, n) && openblas_get_num_threads() > 1) {
+  if (locked_) {
+    pthread_once(&lu_mutex_once, init_lu_mutex);
+    pthread_mutex_lock(&lu_mutex);
+  }
+}
+
+LuLock::~LuLock() {
+  if (locked_) pthread_mutex_unlock(&lu_mutex);
+}
 
 float vector_dot_float(int n, int offsetX, float *X, int incx, int offsetY, float *Y, int incy) {
   return cblas_sdot(n, X + offsetX, incx, Y + offsetY, incy);
@@ -99,36 +141,28 @@ int qr_matrix_complex_double(int m, int n, double *AQ, int lda, double *R) {
 }
 
 int plu_matrix_float(int m, int n, float *A, int lda, int *IPIV) {
-  int num_threads = openblas_get_num_threads(); // TODO (fast fix for single threaded mode. Remove, wrap set in kotlin)
-  openblas_set_num_threads(1);
+  LuLock lock(LuLock::kPlu, LuLock::kFloat, m, n);
   int info = LAPACKE_sgetrf(LAPACK_ROW_MAJOR, m, n, A, lda, IPIV);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
 int plu_matrix_double(int m, int n, double *A, int lda, int *IPIV) {
-  int num_threads = openblas_get_num_threads();
-  openblas_set_num_threads(1);
+  LuLock lock(LuLock::kPlu, LuLock::kDouble, m, n);
   int info = LAPACKE_dgetrf(LAPACK_ROW_MAJOR, m, n, A, lda, IPIV);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
 int plu_matrix_complex_float(int m, int n, float *A, int lda, int *IPIV) {
-  int num_threads = openblas_get_num_threads();
-  openblas_set_num_threads(1);
+  LuLock lock(LuLock::kPlu, LuLock::kComplexFloat, m, n);
   lapack_complex_float *a = (lapack_complex_float *)A;
   int info = LAPACKE_cgetrf(LAPACK_ROW_MAJOR, m, n, a, lda, IPIV);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
 int plu_matrix_complex_double(int m, int n, double *A, int lda, int *IPIV) {
-  int num_threads = openblas_get_num_threads();
-  openblas_set_num_threads(1);
+  LuLock lock(LuLock::kPlu, LuLock::kComplexDouble, m, n);
   lapack_complex_double *a = (lapack_complex_double *)A;
   int info = LAPACKE_zgetrf(LAPACK_ROW_MAJOR, m, n, a, lda, IPIV);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
@@ -159,58 +193,53 @@ int plu_matrix_complex_double(int m, int n, double *A, int lda, int *IPIV) {
 //}
 
 int solve_linear_system_float(int n, int nrhs, float *A, int lda, float *b, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kFloat, n, n);
   int ipiv[n];
-  int num_threads = openblas_get_num_threads();
-  openblas_set_num_threads(1);
   int info = LAPACKE_sgesv(LAPACK_ROW_MAJOR, n, nrhs, A, lda, ipiv, b, ldb);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
 int solve_linear_system_double(int n, int nrhs, double *A, int lda, double *b, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kDouble, n, n);
   int ipiv[n];
-  int num_threads = openblas_get_num_threads();
-  openblas_set_num_threads(1);
   int info = LAPACKE_dgesv(LAPACK_ROW_MAJOR, n, nrhs, A, lda, ipiv, b, ldb);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
 int solve_linear_system_complex_float(int n, int nrhs, float *A, int lda, float *B, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kComplexFloat, n, n);
   int ipiv[n];
-  int num_threads = openblas_get_num_threads();
-  openblas_set_num_threads(1);
   lapack_complex_float *a = (lapack_complex_float *)A;
   lapack_complex_float *b = (lapack_complex_float *)B;
   int info = LAPACKE_cgesv(LAPACK_ROW_MAJOR, n, nrhs, a, lda, ipiv, b, ldb);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
 int solve_linear_system_complex_double(int n, int nrhs, double *A, int lda, double *B, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kComplexDouble, n, n);
   int ipiv[n];
-  int num_threads = openblas_get_num_threads();
-  openblas_set_num_threads(1);
   lapack_complex_double *a = (lapack_complex_double *)A;
   lapack_complex_double *b = (lapack_complex_double *)B;
   int info = LAPACKE_zgesv(LAPACK_ROW_MAJOR, n, nrhs, a, lda, ipiv, b, ldb);
-  openblas_set_num_threads(num_threads);
   return info;
 }
 
 int inverse_matrix_float(int n, float *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kFloat, n, n);
   int ipiv[n];
   plu_matrix_float(n, n, A, lda, ipiv);
   return LAPACKE_sgetri(LAPACK_ROW_MAJOR, n, A, lda, ipiv);
 }
 
 int inverse_matrix_double(int n, double *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kDouble, n, n);
   int ipiv[n];
   plu_matrix_double(n, n, A, lda, ipiv);
   return LAPACKE_dgetri(LAPACK_ROW_MAJOR, n, A, lda, ipiv);
 }
 
 int inverse_matrix_complex_float(int n, float *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kComplexFloat, n, n);
   int ipiv[n];
   plu_matrix_complex_float(n, n, A, lda, ipiv);
   lapack_complex_float *a = (lapack_complex_float *)A;
@@ -218,6 +247,7 @@ int inverse_matrix_complex_float(int n, float *A, int lda) {
 }
 
 int inverse_matrix_complex_double(int n, double *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kComplexDouble, n, n);
   int ipiv[n];
   plu_matrix_complex_double(n, n, A, lda, ipiv);
   lapack_complex_double *a = (lapack_complex_double *)A;

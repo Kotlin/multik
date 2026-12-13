@@ -89,5 +89,19 @@ void matrix_dot_complex_vector_double(bool trans_a, int offsetA, double *A, int 
 
 #ifdef __cplusplus
 }
+
+class LuLock {
+ public:
+  enum Op { kPlu, kSolve, kInv };
+  enum Type { kFloat, kDouble, kComplexFloat, kComplexDouble };
+
+  LuLock(Op op, Type type, long long m, long long n);
+  ~LuLock();
+  LuLock(const LuLock &) = delete;
+  LuLock &operator=(const LuLock &) = delete;
+
+ private:
+  bool locked_;
+};
 #endif
 #endif //CPP_MULTIK_JNI_SRC_MAIN_HEADERS_MK_LINALG_H_

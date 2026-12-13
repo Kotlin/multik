@@ -65,8 +65,6 @@ jobs:
         with:
           path: build/cmake-build/openblas*
           key: openblas-linuxX64-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt') }}
-          restore-keys: |
-            openblas-linuxX64-
 
       - name: Configure CMake
         run: |
@@ -126,8 +124,6 @@ jobs:
         with:
           path: build/cmake-build/openblas*
           key: openblas-macosArm64-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt') }}
-          restore-keys: |
-            openblas-macosArm64-
 
       - name: Configure CMake
         run: |
@@ -264,8 +260,6 @@ jobs:
         with:
           path: build/cmake-build/openblas*
           key: openblas-androidArm64-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt') }}
-          restore-keys: |
-            openblas-androidArm64-
 
       - name: Configure CMake
         run: |
