@@ -28,6 +28,7 @@ import kotlin.math.sqrt
 
 internal fun <T, O : Any> eigenValuesCommon(a: MultiArray<T, D2>, dtype: DataType): D1Array<O> {
     requireSquare(a.shape)
+    if (a.shape[0] == 0) return mk.zeros(intArrayOf(0), dtype)
     val mat = a.toType<T, O, D2>(dtype, CopyStrategy.MEANINGFUL)
     return when (dtype) {
         DataType.ComplexFloatDataType -> {

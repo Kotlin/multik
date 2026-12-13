@@ -220,6 +220,9 @@ internal object NativeLinAlgEx : LinAlgEx {
 
     private fun <T, O: Any> svdCommon(mat: MultiArray<T, D2>, dtype: DataType): Triple<D2Array<O>, D1Array<O>, D2Array<O>> {
         val (m, n) = mat.shape
+        if (m == 0 || n == 0) {
+            return Triple(mk.identity<O>(m, dtype), mk.zeros<O, D1>(intArrayOf(0), dtype), mk.identity<O>(n, dtype))
+        }
         val a = mat.toType<T, O, D2>(dtype, CopyStrategy.MEANINGFUL)
         val sDtype = when (dtype) {
             DataType.ComplexFloatDataType -> DataType.FloatDataType
@@ -301,6 +304,7 @@ internal object NativeLinAlgEx : LinAlgEx {
         }
         val w = mk.zeros<O, D1>(intArrayOf(n), dtype)
         val vr = if (computeVectors) mk.zeros<O, D2>(intArrayOf(n, n), dtype) else null
+        if (n == 0) return Pair(w, vr)
 
         val info = when (mat.dtype) {
             DataType.FloatDataType ->

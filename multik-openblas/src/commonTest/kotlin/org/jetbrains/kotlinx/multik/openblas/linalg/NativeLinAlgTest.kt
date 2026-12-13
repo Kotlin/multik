@@ -646,6 +646,20 @@ class NativeLinAlgTest : NativeTestBase() {
         assertComplexFloatingNDArray(a, reconstructed, epsilon = 1e-5f)
     }
 
+    @OptIn(ExperimentalMultikApi::class)
+    @Test
+    fun testSvdOfEmptyMatrixReturnsIdentityFactors() {
+        val (u, s, vt) = NativeLinAlgEx.svd(mk.zeros<Double>(0, 3))
+        assertContentEquals(intArrayOf(0, 0), u.shape)
+        assertEquals(0, s.size)
+        assertEquals(mk.identity<Double>(3), vt)
+
+        val (u2, s2, vt2) = NativeLinAlgEx.svd(mk.zeros<Double>(3, 0))
+        assertEquals(mk.identity<Double>(3), u2)
+        assertEquals(0, s2.size)
+        assertContentEquals(intArrayOf(0, 0), vt2.shape)
+    }
+
     // --- Eigenvalues ---
 
     @Test
@@ -734,6 +748,15 @@ class NativeLinAlgTest : NativeTestBase() {
         val fVals = NativeLinAlgEx.eigValsC(f).toList().sortedBy { it.re }
         assertFloatingComplexNumber(ComplexFloat(1f, 1f), fVals[0], epsilon = 1e-5f)
         assertFloatingComplexNumber(ComplexFloat(3f, -2f), fVals[1], epsilon = 1e-5f)
+    }
+
+    @Test
+    fun testEigOfEmptyMatrixReturnsEmptyResults() {
+        val empty = mk.zeros<Double>(0, 0)
+        val (w, v) = NativeLinAlgEx.eig(empty)
+        assertEquals(0, w.size)
+        assertContentEquals(intArrayOf(0, 0), v.shape)
+        assertEquals(0, NativeLinAlgEx.eigVals(empty).size)
     }
 
     private fun assertEigenpairs(
