@@ -538,6 +538,11 @@ class KELinAlgTest {
     }
 
     @Test
+    fun testEigValsOfEmptyMatrixReturnsEmptyArray() {
+        assertEquals(0, KELinAlgEx.eigVals(mk.zeros<Double>(0, 0)).size)
+    }
+
+    @Test
     fun compute_norm_for_vector() {
         val vector = mk.ndarray(mk[1.1, 0.0, 3.2, 2.3, 5.0])
 

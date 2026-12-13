@@ -1,5 +1,6 @@
 package org.jetbrains.kotlinx.multik.openblas.linalg
 
+import org.jetbrains.kotlinx.multik.api.ExperimentalMultikApi
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.openblas.NativeTestBase
@@ -14,11 +15,24 @@ import kotlin.test.assertFailsWith
 class NativeLinAlgErrorTest : NativeTestBase() {
 
     private val singular = mk.ndarray(mk[mk[1.0, 2.0], mk[2.0, 4.0]])
+    private val withNaN = mk.ndarray(mk[mk[1.0, Double.NaN], mk[3.0, 4.0]])
 
     @Test
     fun testSolveOfASingularMatrixThrowsArithmeticException() {
         val b = mk.ndarray(mk[mk[1.0], mk[1.0]])
         assertFailsWith<ArithmeticException> { NativeLinAlgEx.solve(singular, b) }
+    }
+
+    @OptIn(ExperimentalMultikApi::class)
+    @Test
+    fun testSvdOfAMatrixWithNaNThrowsIllegalArgumentException() {
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.svd(withNaN) }
+    }
+
+    @Test
+    fun testEigOfAMatrixWithNaNThrowsIllegalArgumentException() {
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.eig(withNaN) }
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.eigVals(withNaN) }
     }
 
     @Test

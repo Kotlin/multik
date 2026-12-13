@@ -2,6 +2,7 @@
 #include "cblas.h"
 #include "lapacke.h"
 #include "algorithm"
+#include <cstdlib>
 #include <cstring>
 #include <pthread.h>
 
@@ -166,31 +167,31 @@ int plu_matrix_complex_double(int m, int n, double *A, int lda, int *IPIV) {
   return info;
 }
 
-//int svd_matrix_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt) {
-//  int info = LAPACKE_sgesdd(LAPACK_ROW_MAJOR, 'A', m, n, A, lda, S, U, ldu, VT, ldvt);
-//  return info;
-//}
+int svd_matrix_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt) {
+  int info = LAPACKE_sgesdd(LAPACK_ROW_MAJOR, 'A', m, n, A, lda, S, U, ldu, VT, ldvt);
+  return info;
+}
 
-//int svd_matrix_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt) {
-//  int info = LAPACKE_dgesdd(LAPACK_ROW_MAJOR, 'A', m, n, A, lda, S, U, ldu, VT, ldvt);
-//  return info;
-//}
+int svd_matrix_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt) {
+  int info = LAPACKE_dgesdd(LAPACK_ROW_MAJOR, 'A', m, n, A, lda, S, U, ldu, VT, ldvt);
+  return info;
+}
 
-//int svd_matrix_complex_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt) {
-//  lapack_complex_float *a = (lapack_complex_float *)A;
-//  lapack_complex_float *u = (lapack_complex_float *)U;
-//  lapack_complex_float *vt = (lapack_complex_float *)VT;
-//  int info = LAPACKE_cgesdd(LAPACK_ROW_MAJOR, 'A', m, n, a, lda, S, u, ldu, vt, ldvt);
-//  return info;
-//}
+int svd_matrix_complex_float(int m, int n, float *A, int lda, float *S, float *U, int ldu, float *VT, int ldvt) {
+  lapack_complex_float *a = (lapack_complex_float *)A;
+  lapack_complex_float *u = (lapack_complex_float *)U;
+  lapack_complex_float *vt = (lapack_complex_float *)VT;
+  int info = LAPACKE_cgesdd(LAPACK_ROW_MAJOR, 'A', m, n, a, lda, S, u, ldu, vt, ldvt);
+  return info;
+}
 
-//int svd_matrix_complex_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt) {
-//  lapack_complex_double *a = (lapack_complex_double *)A;
-//  lapack_complex_double *u = (lapack_complex_double *)U;
-//  lapack_complex_double *vt = (lapack_complex_double *)VT;
-//  int info = LAPACKE_zgesdd(LAPACK_ROW_MAJOR, 'A', m, n, a, lda, S, u, ldu, vt, ldvt);
-//  return info;
-//}
+int svd_matrix_complex_double(int m, int n, double *A, int lda, double *S, double *U, int ldu, double *VT, int ldvt) {
+  lapack_complex_double *a = (lapack_complex_double *)A;
+  lapack_complex_double *u = (lapack_complex_double *)U;
+  lapack_complex_double *vt = (lapack_complex_double *)VT;
+  int info = LAPACKE_zgesdd(LAPACK_ROW_MAJOR, 'A', m, n, a, lda, S, u, ldu, vt, ldvt);
+  return info;
+}
 
 int solve_linear_system_float(int n, int nrhs, float *A, int lda, float *b, int ldb) {
   LuLock lock(LuLock::kSolve, LuLock::kFloat, n, n);
@@ -254,21 +255,70 @@ int inverse_matrix_complex_double(int n, double *A, int lda) {
   return LAPACKE_zgetri(LAPACK_ROW_MAJOR, n, a, lda, ipiv);
 }
 
-//int eigen_float(int n, float *A, float *W, char computeV, float *VR) {
-//  lapack_complex_float *a = (lapack_complex_float *)A;
-//  lapack_complex_float *w = (lapack_complex_float *)W;
-//  lapack_complex_float *vr = (lapack_complex_float *)VR;
-//
-//  return LAPACKE_cgeev(LAPACK_ROW_MAJOR, 'N', computeV, n, a, n, w, nullptr, n, vr, n);
-//}
+// Real ?geev returns a complex pair λ, conj(λ) with wi > 0 first, and its eigenvector as Re v and Im v
+// in columns j and j + 1 of vr.
+template <typename T>
+static void unpack_real_eigen(int n, const T *wr, const T *wi, const T *vr, T *W, T *VR) {
+  for (int j = 0; j < n; ++j) {
+    W[2 * j] = wr[j];
+    W[2 * j + 1] = wi[j];
+  }
+  if (VR == nullptr) return;
+  size_t ld = n;
+  for (size_t j = 0; j < ld; ++j) {
+    bool pair = wi[j] > 0 && j + 1 < ld;
+    for (size_t i = 0; i < ld; ++i) {
+      T re = vr[i * ld + j];
+      T im = pair ? vr[i * ld + j + 1] : 0;
+      VR[2 * (i * ld + j)] = re;
+      VR[2 * (i * ld + j) + 1] = im;
+      if (pair) {
+        VR[2 * (i * ld + j + 1)] = re;
+        VR[2 * (i * ld + j + 1) + 1] = -im;
+      }
+    }
+    if (pair) ++j;
+  }
+}
 
-//int eigen_double(int n, double *A, double *W, char computeV, double *VR) {
-//  lapack_complex_double *a = (lapack_complex_double *)A;
-//  lapack_complex_double *w = (lapack_complex_double *)W;
-//  lapack_complex_double *vr = (lapack_complex_double *)VR;
-//
-//  return LAPACKE_zgeev(LAPACK_ROW_MAJOR, 'N', computeV, n, a, n, w, nullptr, n, vr, n);
-//}
+template <typename T, typename Geev>
+static int eigen_real(Geev geev, int n, T *A, T *W, char computeV, T *VR) {
+  size_t count = std::max(n, 1);
+  bool vectors = computeV == 'V';
+  T *wr = (T *)malloc(count * sizeof(T));
+  T *wi = (T *)malloc(count * sizeof(T));
+  T *vr = vectors ? (T *)malloc(count * count * sizeof(T)) : nullptr;
+  int info = LAPACK_WORK_MEMORY_ERROR;
+  if (wr != nullptr && wi != nullptr && (!vectors || vr != nullptr)) {
+    int ld = std::max(n, 1);
+    info = geev(LAPACK_ROW_MAJOR, 'N', computeV, n, A, ld, wr, wi, nullptr, 1, vr, ld);
+    if (info == 0) unpack_real_eigen(n, wr, wi, vr, W, vectors ? VR : nullptr);
+  }
+  free(wr);
+  free(wi);
+  free(vr);
+  return info;
+}
+
+int eigen_float(int n, float *A, float *W, char computeV, float *VR) {
+  return eigen_real(LAPACKE_sgeev, n, A, W, computeV, VR);
+}
+
+int eigen_double(int n, double *A, double *W, char computeV, double *VR) {
+  return eigen_real(LAPACKE_dgeev, n, A, W, computeV, VR);
+}
+
+int eigen_complex_float(int n, float *A, float *W, char computeV, float *VR) {
+  int ld = std::max(n, 1);
+  return LAPACKE_cgeev(LAPACK_ROW_MAJOR, 'N', computeV, n, (lapack_complex_float *)A, ld,
+                       (lapack_complex_float *)W, nullptr, 1, (lapack_complex_float *)VR, ld);
+}
+
+int eigen_complex_double(int n, double *A, double *W, char computeV, double *VR) {
+  int ld = std::max(n, 1);
+  return LAPACKE_zgeev(LAPACK_ROW_MAJOR, 'N', computeV, n, (lapack_complex_double *)A, ld,
+                       (lapack_complex_double *)W, nullptr, 1, (lapack_complex_double *)VR, ld);
+}
 
 void matrix_dot_float(bool trans_a, int offsetA, float *A, int lda, int m, int n, int k,
 					  bool trans_b, int offsetB, float *B, int ldb, float *C) {

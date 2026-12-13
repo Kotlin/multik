@@ -14,11 +14,17 @@ import kotlin.test.assertFailsWith
 class KELinAlgErrorTest {
 
     private val singular = mk.ndarray(mk[mk[1.0, 2.0], mk[2.0, 4.0]])
+    private val withNaN = mk.ndarray(mk[mk[1.0, Double.NaN], mk[3.0, 4.0]])
 
     @Test
     fun testSolveOfASingularMatrixThrowsArithmeticException() {
         val b = mk.ndarray(mk[mk[1.0], mk[1.0]])
         assertFailsWith<ArithmeticException> { KELinAlgEx.solve(singular, b) }
+    }
+
+    @Test
+    fun testEigValsOfAMatrixWithNaNThrowsIllegalArgumentException() {
+        assertFailsWith<IllegalArgumentException> { KELinAlgEx.eigVals(withNaN) }
     }
 
     @Test

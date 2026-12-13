@@ -28,10 +28,17 @@ import kotlin.math.sqrt
 
 internal fun <T, O : Any> eigenValuesCommon(a: MultiArray<T, D2>, dtype: DataType): D1Array<O> {
     requireSquare(a.shape)
+    if (a.shape[0] == 0) return mk.zeros(intArrayOf(0), dtype)
     val mat = a.toType<T, O, D2>(dtype, CopyStrategy.MEANINGFUL)
     return when (dtype) {
-        DataType.ComplexFloatDataType -> eigenvaluesFloat(mat as MultiArray<ComplexFloat, D2>)
-        DataType.ComplexDoubleDataType -> eigenvaluesDouble(mat as MultiArray<ComplexDouble, D2>)
+        DataType.ComplexFloatDataType -> {
+            require(mat.data.getFloatArray().none { it.isNaN() }) { "Matrix contains NaN." }
+            eigenvaluesFloat(mat as MultiArray<ComplexFloat, D2>)
+        }
+        DataType.ComplexDoubleDataType -> {
+            require(mat.data.getDoubleArray().none { it.isNaN() }) { "Matrix contains NaN." }
+            eigenvaluesDouble(mat as MultiArray<ComplexDouble, D2>)
+        }
         else -> throw UnsupportedOperationException("`eig` is not supported for ${dtype.name}.")
     } as D1Array<O>
 }

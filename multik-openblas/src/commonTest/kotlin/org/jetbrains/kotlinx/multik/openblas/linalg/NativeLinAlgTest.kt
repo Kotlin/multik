@@ -32,6 +32,7 @@ import org.jetbrains.kotlinx.multik.ndarray.data.set
 import org.jetbrains.kotlinx.multik.ndarray.operations.all
 import org.jetbrains.kotlinx.multik.ndarray.operations.minus
 import org.jetbrains.kotlinx.multik.ndarray.operations.toList
+import org.jetbrains.kotlinx.multik.ndarray.operations.toType
 import org.jetbrains.kotlinx.multik.openblas.NativeTestBase
 import org.jetbrains.kotlinx.multik.openblas.assertComplexFloatingNDArray
 import org.jetbrains.kotlinx.multik.openblas.assertFloatingComplexNumber
@@ -40,7 +41,6 @@ import org.jetbrains.kotlinx.multik.openblas.assertFloatingNumber
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.random.Random
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -581,7 +581,6 @@ class NativeLinAlgTest : NativeTestBase() {
 
     // --- SVD decomposition ---
 
-    @Ignore // SVD requires quadmath
     @OptIn(ExperimentalMultikApi::class)
     @Test
     fun `svd decomposition D`() {
@@ -599,11 +598,10 @@ class NativeLinAlgTest : NativeTestBase() {
         assertFloatingNDArray(a, reconstructed, epsilon = 1e-8)
     }
 
-    @Ignore // SVD requires quadmath
     @OptIn(ExperimentalMultikApi::class)
     @Test
     fun `svd decomposition F`() {
-        val a = data.getFloatM(4, 3)
+        val a = data.getFloatM(3, 4)
         val (u, s, vt) = NativeLinAlgEx.svdF(a)
 
         val k = s.size
@@ -616,9 +614,54 @@ class NativeLinAlgTest : NativeTestBase() {
         assertFloatingNDArray(a, reconstructed, epsilon = 1e-5f)
     }
 
+    @OptIn(ExperimentalMultikApi::class)
+    @Test
+    fun testSvdOfComplexDoubleMatrix() {
+        val a = data.getComplexDoubleM(4, 3)
+        val (u, s, vt) = NativeLinAlgEx.svdC(a)
+
+        val k = s.size
+        val sigma = mk.zeros<ComplexDouble>(k, k)
+        for (i in 0 until k) sigma[i, i] = s[i]
+
+        val uTrunc = u[0 until u.shape[0], 0 until k].deepCopy()
+        val vtTrunc = vt[0 until k, 0 until vt.shape[1]].deepCopy()
+        val reconstructed = NativeLinAlgEx.dotMMComplex(NativeLinAlgEx.dotMMComplex(uTrunc, sigma), vtTrunc)
+        assertComplexFloatingNDArray(a, reconstructed, epsilon = 1e-8)
+    }
+
+    @OptIn(ExperimentalMultikApi::class)
+    @Test
+    fun testSvdOfComplexFloatMatrix() {
+        val a = data.getComplexFloatM(3, 4)
+        val (u, s, vt) = NativeLinAlgEx.svdC(a)
+
+        val k = s.size
+        val sigma = mk.zeros<ComplexFloat>(k, k)
+        for (i in 0 until k) sigma[i, i] = s[i]
+
+        val uTrunc = u[0 until u.shape[0], 0 until k].deepCopy()
+        val vtTrunc = vt[0 until k, 0 until vt.shape[1]].deepCopy()
+        val reconstructed = NativeLinAlgEx.dotMMComplex(NativeLinAlgEx.dotMMComplex(uTrunc, sigma), vtTrunc)
+        assertComplexFloatingNDArray(a, reconstructed, epsilon = 1e-5f)
+    }
+
+    @OptIn(ExperimentalMultikApi::class)
+    @Test
+    fun testSvdOfEmptyMatrixReturnsIdentityFactors() {
+        val (u, s, vt) = NativeLinAlgEx.svd(mk.zeros<Double>(0, 3))
+        assertContentEquals(intArrayOf(0, 0), u.shape)
+        assertEquals(0, s.size)
+        assertEquals(mk.identity<Double>(3), vt)
+
+        val (u2, s2, vt2) = NativeLinAlgEx.svd(mk.zeros<Double>(3, 0))
+        assertEquals(mk.identity<Double>(3), u2)
+        assertEquals(0, s2.size)
+        assertContentEquals(intArrayOf(0, 0), vt2.shape)
+    }
+
     // --- Eigenvalues ---
 
-    @Ignore // eig not implemented on JVM
     @Test
     fun `compute eigenvalues of diagonal matrix D`() {
         // Diagonal matrix has known eigenvalues equal to diagonal entries
@@ -636,7 +679,6 @@ class NativeLinAlgTest : NativeTestBase() {
         assertFloatingComplexNumber(ComplexDouble(3.0, 0.0), sorted[2])
     }
 
-    @Ignore // eig not implemented on JVM
     @Test
     fun `compute eigenvalues of diagonal matrix F`() {
         val a = mk.ndarray(
@@ -650,26 +692,88 @@ class NativeLinAlgTest : NativeTestBase() {
         assertFloatingComplexNumber(ComplexFloat(5.0f, 0.0f), sorted[1], epsilon = 1e-5f)
     }
 
-    @Ignore // eig not implemented on JVM
-    @Test
-    fun `compute eigenvalues and eigenvectors D`() {
-        // Use symmetric matrix for reliable eigenvalue computation
-        val a = mk.ndarray(mk[mk[2.0, 1.0], mk[1.0, 2.0]])
-        val (w, v) = NativeLinAlgEx.eig(a)
+    private val realWithComplexPair = mk.ndarray(mk[mk[1.0, 2.0, 3.0], mk[-4.0, 5.0, 6.0], mk[7.0, -8.0, 9.0]])
 
-        // Verify A * v_i = lambda_i * v_i for each eigenpair
-        for (i in 0 until w.size) {
-            val lambda = w[i]
-            val eigvec = mk.d1array(a.shape[0]) { j -> v[j, i] }
-            val av = mk.d1array(a.shape[0]) { j ->
-                var sum = ComplexDouble.zero
-                for (k in 0 until a.shape[1]) {
-                    sum += ComplexDouble(a[j, k], 0.0) * eigvec[k]
-                }
-                sum
-            }
-            val lambdaV = mk.d1array(eigvec.size) { j -> lambda * eigvec[j] }
-            assertComplexFloatingNDArray(lambdaV, av, epsilon = 1e-8)
+    @Test
+    fun testEigOfRealMatrixReturnsExactConjugatePairs() {
+        val (w, v) = NativeLinAlgEx.eig(realWithComplexPair)
+
+        assertEigenpairs(realWithComplexPair.toType(), w, v, epsilon = 1e-10)
+        val (real, pair) = w.toList().partition { it.im == 0.0 }
+        assertEquals(1, real.size)
+        assertEquals(pair[0].re, pair[1].re)
+        assertEquals(pair[0].im, -pair[1].im)
+    }
+
+    @Test
+    fun testEigFOfRealMatrixReturnsExactConjugatePairs() {
+        val a = realWithComplexPair.toType<Double, Float, D2>()
+        val (w, v) = NativeLinAlgEx.eigF(a)
+
+        assertEigenpairs(a.toType(), w, v, epsilon = 1e-4f)
+        val (real, pair) = w.toList().partition { it.im == 0f }
+        assertEquals(1, real.size)
+        assertEquals(pair[0].re, pair[1].re)
+        assertEquals(pair[0].im, -pair[1].im)
+    }
+
+    @Test
+    fun testEigOfComplexDoubleMatrix() {
+        val a = data.getComplexDoubleM(3)
+        val (w, v) = NativeLinAlgEx.eigC(a)
+        assertEigenpairs(a, w, v, epsilon = 1e-10)
+    }
+
+    @Test
+    fun testEigOfComplexFloatMatrix() {
+        val a = data.getComplexFloatM(3)
+        val (w, v) = NativeLinAlgEx.eigC(a)
+        assertEigenpairs(a, w, v, epsilon = 1e-5f)
+    }
+
+    @Test
+    fun testEigValsOfComplexTriangularMatrix() {
+        val d = mk.ndarray(
+            mk[mk[ComplexDouble(1.0, 1.0), ComplexDouble(2.0, 0.0)],
+                mk[ComplexDouble.zero, ComplexDouble(3.0, -2.0)]]
+        )
+        val dVals = NativeLinAlgEx.eigValsC(d).toList().sortedBy { it.re }
+        assertFloatingComplexNumber(ComplexDouble(1.0, 1.0), dVals[0])
+        assertFloatingComplexNumber(ComplexDouble(3.0, -2.0), dVals[1])
+
+        val f = mk.ndarray(
+            mk[mk[ComplexFloat(1f, 1f), ComplexFloat(2f, 0f)],
+                mk[ComplexFloat.zero, ComplexFloat(3f, -2f)]]
+        )
+        val fVals = NativeLinAlgEx.eigValsC(f).toList().sortedBy { it.re }
+        assertFloatingComplexNumber(ComplexFloat(1f, 1f), fVals[0], epsilon = 1e-5f)
+        assertFloatingComplexNumber(ComplexFloat(3f, -2f), fVals[1], epsilon = 1e-5f)
+    }
+
+    @Test
+    fun testEigOfEmptyMatrixReturnsEmptyResults() {
+        val empty = mk.zeros<Double>(0, 0)
+        val (w, v) = NativeLinAlgEx.eig(empty)
+        assertEquals(0, w.size)
+        assertContentEquals(intArrayOf(0, 0), v.shape)
+        assertEquals(0, NativeLinAlgEx.eigVals(empty).size)
+    }
+
+    private fun assertEigenpairs(
+        a: MultiArray<ComplexDouble, D2>, w: D1Array<ComplexDouble>, v: D2Array<ComplexDouble>, epsilon: Double
+    ) {
+        val av = NativeLinAlgEx.dotMMComplex(a, v)
+        for (i in 0 until w.size) for (j in 0 until w.size) {
+            assertFloatingComplexNumber(w[j] * v[i, j], av[i, j], epsilon)
+        }
+    }
+
+    private fun assertEigenpairs(
+        a: MultiArray<ComplexFloat, D2>, w: D1Array<ComplexFloat>, v: D2Array<ComplexFloat>, epsilon: Float
+    ) {
+        val av = NativeLinAlgEx.dotMMComplex(a, v)
+        for (i in 0 until w.size) for (j in 0 until w.size) {
+            assertFloatingComplexNumber(w[j] * v[i, j], av[i, j], epsilon)
         }
     }
 
