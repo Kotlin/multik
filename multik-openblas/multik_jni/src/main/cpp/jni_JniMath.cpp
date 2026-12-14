@@ -76,209 +76,193 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_a
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    exp
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_exp_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    exp
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_exp_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    expC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_exp_complex_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    expC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_exp_complex_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    log
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_log_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    log
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_log_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    logC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_log_complex_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    logC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_log_complex_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sin
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_sin_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sin
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_sin_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sinC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_sin_complex_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sinC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_sin_complex_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cos
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_cos_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cos
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_cos_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cosC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3FI
 	(JNIEnv *env, jobject jobj, jfloatArray j_arr, jint size) {
   auto arr = (float *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_cos_complex_float(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cosC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray j_arr, jint size) {
   auto arr = (double *)(env->GetPrimitiveArrayCritical(j_arr, nullptr));
   array_cos_complex_double(arr, size);
   env->ReleasePrimitiveArrayCritical(j_arr, arr, 0);
-  return true;
 }
 
 /*
@@ -806,9 +790,9 @@ JNIEXPORT jdouble JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMat
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([BII[I[I[BI)Z
+ * Signature: ([BII[I[I[BI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3BII_3I_3I_3BI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3BII_3I_3I_3BI
 	(JNIEnv *env, jobject jobj, jbyteArray jarr, jint offset, jint size,
 	 jintArray jshape, jintArray jstrides, jbyteArray jout, jint axis) {
   int dim = 0;
@@ -832,16 +816,14 @@ JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMa
   }
   env->ReleasePrimitiveArrayCritical((jarray)jarr, arr, 0);
   env->ReleasePrimitiveArrayCritical((jarray)jout, out, 0);
-
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([SII[I[I[SI)Z
+ * Signature: ([SII[I[I[SI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3SII_3I_3I_3SI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3SII_3I_3I_3SI
 	(JNIEnv *env, jobject jobj, jshortArray jarr, jint offset, jint size,
 	 jintArray jshape, jintArray jstrides, jshortArray jout, jint axis) {
   int dim = 0;
@@ -865,16 +847,14 @@ JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMa
   }
   env->ReleasePrimitiveArrayCritical((jarray)jarr, arr, 0);
   env->ReleasePrimitiveArrayCritical((jarray)jout, out, 0);
-
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([III[I[I[II)Z
+ * Signature: ([III[I[I[II)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3III_3I_3I_3II
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3III_3I_3I_3II
 	(JNIEnv *env, jobject jobj, jintArray jarr, jint offset, jint size,
 	 jintArray jshape, jintArray jstrides, jintArray jout, jint axis) {
   int dim = 0;
@@ -898,16 +878,14 @@ JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMa
   }
   env->ReleasePrimitiveArrayCritical((jarray)jarr, arr, 0);
   env->ReleasePrimitiveArrayCritical((jarray)jout, out, 0);
-
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([JII[I[I[JI)Z
+ * Signature: ([JII[I[I[JI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3JII_3I_3I_3JI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3JII_3I_3I_3JI
 	(JNIEnv *env, jobject jobj, jlongArray jarr, jint offset, jint size,
 	 jintArray jshape, jintArray jstrides, jlongArray jout, jint axis) {
   int dim = 0;
@@ -931,16 +909,14 @@ JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMa
   }
   env->ReleasePrimitiveArrayCritical((jarray)jarr, arr, 0);
   env->ReleasePrimitiveArrayCritical((jarray)jout, out, 0);
-
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([FII[I[I[FI)Z
+ * Signature: ([FII[I[I[FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3FII_3I_3I_3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3FII_3I_3I_3FI
 	(JNIEnv *env, jobject jobj, jfloatArray jarr, jint offset, jint size,
 	 jintArray jshape, jintArray jstrides, jfloatArray jout, jint axis) {
   int dim = 0;
@@ -964,16 +940,14 @@ JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMa
   }
   env->ReleasePrimitiveArrayCritical((jarray)jarr, arr, 0);
   env->ReleasePrimitiveArrayCritical((jarray)jout, out, 0);
-
-  return true;
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([DII[I[I[DI)Z
+ * Signature: ([DII[I[I[DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3DII_3I_3I_3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3DII_3I_3I_3DI
 	(JNIEnv *env, jobject jobj, jdoubleArray jarr, jint offset, jint size,
 	 jintArray jshape, jintArray jstrides, jdoubleArray jout, jint axis) {
   int dim = 0;
@@ -997,6 +971,4 @@ JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMa
   }
   env->ReleasePrimitiveArrayCritical((jarray)jarr, arr, 0);
   env->ReleasePrimitiveArrayCritical((jarray)jout, out, 0);
-
-  return true;
 }
