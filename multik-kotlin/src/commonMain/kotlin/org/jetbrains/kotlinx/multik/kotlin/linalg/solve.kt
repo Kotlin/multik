@@ -9,10 +9,9 @@ import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
 import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.data.set
-import kotlin.math.abs
 
 internal fun solveDouble(
-    a: MultiArray<Double, D2>, b: MultiArray<Double, D2>, singularityErrorLevel: Double = 1e-7
+    a: MultiArray<Double, D2>, b: MultiArray<Double, D2>
 ): D2Array<Double> {
     val (P, L, U) = pluCompressed(a)
     val _b = b.deepCopy() as D2Array<Double>
@@ -21,16 +20,14 @@ internal fun solveDouble(
         _b[i, k] = _b[i + P[i], k].also { _b[i + P[i], k] = _b[i, k] }
     }
     for (i in 0 until U.shape[0]) {
-        if (abs(U[i, i]) < singularityErrorLevel) {
-            throw ArithmeticException("Matrix a is singular or almost singular")
-        }
+        if (U[i, i] == 0.0) throw singularMatrix(i)
     }
 
     return solveTriangle(U, solveTriangle(L, _b), false)
 }
 
 internal fun solveFloat(
-    a: MultiArray<Float, D2>, b: MultiArray<Float, D2>, singularityErrorLevel: Float = 1e-6f
+    a: MultiArray<Float, D2>, b: MultiArray<Float, D2>
 ): D2Array<Float> {
     val (P, L, U) = pluCompressed(a)
     val _b = b.deepCopy() as D2Array<Float>
@@ -39,16 +36,14 @@ internal fun solveFloat(
         _b[i, k] = _b[i + P[i], k].also { _b[i + P[i], k] = _b[i, k] }
     }
     for (i in 0 until U.shape[0]) {
-        if (abs(U[i, i]) < singularityErrorLevel) {
-            throw ArithmeticException("Matrix a is singular or almost singular")
-        }
+        if (U[i, i] == 0f) throw singularMatrix(i)
     }
 
     return solveTriangleF(U, solveTriangleF(L, _b), false)
 }
 
 internal fun solveComplexDouble(
-    a: MultiArray<ComplexDouble, D2>, b: MultiArray<ComplexDouble, D2>, singularityErrorLevel: Double = 1e-7
+    a: MultiArray<ComplexDouble, D2>, b: MultiArray<ComplexDouble, D2>
 ): D2Array<ComplexDouble> {
     val (P, L, U) = pluCompressed(a)
     val _b = b.deepCopy() as D2Array<ComplexDouble>
@@ -57,16 +52,14 @@ internal fun solveComplexDouble(
         _b[i, k] = _b[i + P[i], k].also { _b[i + P[i], k] = _b[i, k] }
     }
     for (i in 0 until U.shape[0]) {
-        if (U[i, i].abs() < singularityErrorLevel) {
-            throw ArithmeticException("Matrix a is singular or almost singular")
-        }
+        if (U[i, i].re == 0.0 && U[i, i].im == 0.0) throw singularMatrix(i)
     }
 
     return solveTriangleComplexDouble(U, solveTriangleComplexDouble(L, _b), false)
 }
 
 internal fun solveComplexFloat(
-    a: MultiArray<ComplexFloat, D2>, b: MultiArray<ComplexFloat, D2>, singularityErrorLevel: Float = 1e-6f
+    a: MultiArray<ComplexFloat, D2>, b: MultiArray<ComplexFloat, D2>
 ): D2Array<ComplexFloat> {
     val (P, L, U) = pluCompressed(a)
     val _b = b.deepCopy() as D2Array<ComplexFloat>
@@ -75,13 +68,14 @@ internal fun solveComplexFloat(
         _b[i, k] = _b[i + P[i], k].also { _b[i + P[i], k] = _b[i, k] }
     }
     for (i in 0 until U.shape[0]) {
-        if (U[i, i].abs() < singularityErrorLevel) {
-            throw ArithmeticException("Matrix a is singular or almost singular")
-        }
+        if (U[i, i].re == 0f && U[i, i].im == 0f) throw singularMatrix(i)
     }
 
     return solveTriangleComplexFloat(U, solveTriangleComplexFloat(L, _b), false)
 }
+
+private fun singularMatrix(pivot: Int): ArithmeticException =
+    ArithmeticException("Matrix is singular: U(${pivot + 1}, ${pivot + 1}) is exactly zero.")
 
 
 private fun solveTriangle(

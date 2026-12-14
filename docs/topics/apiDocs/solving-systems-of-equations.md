@@ -84,10 +84,10 @@ val x = mk.linalg.solve(a, b)
 
 ## Pitfalls
 
-* The coefficient matrix **A** must be **square** and **non-singular** (invertible). A singular matrix
-  will cause an error.
+* The coefficient matrix **A** must be **square** and **non-singular** (invertible). `solve` throws
+  `ArithmeticException` only when a pivot of the LU factorization is exactly zero; a nearly singular **A**
+  returns an inaccurate solution without an error.
 * Numeric overloads return `Double` results, even if the inputs are `Int` or `Long`.
-* The pure Kotlin engine supports `solve` for numeric types. Complex types require the OpenBLAS engine.
 
 <seealso style="cards">
 <category ref="api-docs">

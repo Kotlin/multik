@@ -287,6 +287,22 @@ class KELinAlgTest {
     }
 
     @Test
+    fun testSolveOfAWellConditionedMatrixWithSmallEntries() {
+        val a = mk.ndarray(mk[mk[2e-8, 1e-8], mk[1e-8, 3e-8]])
+        val b = mk.ndarray(mk[4e-8, 7e-8])
+        val x = mk.ndarray(mk[1.0, 2.0])
+
+        assertClose(solve(a, b), x, 1e-12)
+        assertClose(KELinAlgEx.solveF(a.toType<Float>(), b.toType<Float>()), x.toType<Float>(), 1e-5)
+        assertCloseComplex(
+            solveC(a.toType<ComplexDouble>(), b.toType<ComplexDouble>()), x.toType<ComplexDouble>(), 1e-12
+        )
+        assertCloseComplex(
+            solveC(a.toType<ComplexFloat>(), b.toType<ComplexFloat>()), x.toType<ComplexFloat>(), 1e-5
+        )
+    }
+
+    @Test
     fun testKEDot() {
         // random matrices pool
         val mat1 = mk.ndarray(mk[mk[4, -3, 2], mk[-6, -9, -7], mk[3, 6, 5]])
