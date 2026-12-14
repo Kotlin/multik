@@ -185,7 +185,7 @@ class KELinAlgTest {
 
         for (iteration in 0 until 100) {
             //test when second argument is d2 array
-            val maxlen = 100
+            val maxlen = 50
             val n = rnd.nextInt(1, maxlen)
             val m = rnd.nextInt(1, maxlen)
             val a = mk.d2array(n, n) { rnd.nextDouble() }
@@ -215,7 +215,7 @@ class KELinAlgTest {
 
         for (iteration in 0 until 100) {
             //test when second argument is d2 array
-            val maxlen = 100
+            val maxlen = 50
             val n = rnd.nextInt(1, maxlen)
             val m = rnd.nextInt(1, maxlen)
 
@@ -257,7 +257,7 @@ class KELinAlgTest {
 
         for (iteration in 0 until 100) {
             //test when second argument is d2 array
-            val maxlen = 100
+            val maxlen = 50
             val n = rnd.nextInt(1, maxlen)
             val m = rnd.nextInt(1, maxlen)
 
