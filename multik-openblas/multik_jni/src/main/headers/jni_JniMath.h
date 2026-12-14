@@ -26,129 +26,129 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_a
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    exp
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    exp
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_exp___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    expC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    expC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_expC___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    log
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    log
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_log___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    logC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    logC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_logC___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sin
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sin
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sin___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sinC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    sinC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_sinC___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cos
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cos
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cos___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cosC
- * Signature: ([FI)Z
+ * Signature: ([FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3FI
 	(JNIEnv *, jobject, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cosC
- * Signature: ([DI)Z
+ * Signature: ([DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cosC___3DI
 	(JNIEnv *, jobject, jdoubleArray, jint);
 
 /*
@@ -298,49 +298,49 @@ JNIEXPORT jdouble JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMat
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([BII[I[I[BI)Z
+ * Signature: ([BII[I[I[BI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3BII_3I_3I_3BI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3BII_3I_3I_3BI
 	(JNIEnv *, jobject, jbyteArray, jint, jint, jintArray, jintArray, jbyteArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([SII[I[I[SI)Z
+ * Signature: ([SII[I[I[SI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3SII_3I_3I_3SI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3SII_3I_3I_3SI
 	(JNIEnv *, jobject, jshortArray, jint, jint, jintArray, jintArray, jshortArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([III[I[I[II)Z
+ * Signature: ([III[I[I[II)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3III_3I_3I_3II
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3III_3I_3I_3II
 	(JNIEnv *, jobject, jintArray, jint, jint, jintArray, jintArray, jintArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([JII[I[I[JI)Z
+ * Signature: ([JII[I[I[JI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3JII_3I_3I_3JI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3JII_3I_3I_3JI
 	(JNIEnv *, jobject, jlongArray, jint, jint, jintArray, jintArray, jlongArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([FII[I[I[FI)Z
+ * Signature: ([FII[I[I[FI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3FII_3I_3I_3FI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3FII_3I_3I_3FI
 	(JNIEnv *, jobject, jfloatArray, jint, jint, jintArray, jintArray, jfloatArray, jint);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_math_JniMath
  * Method:    cumSum
- * Signature: ([DII[I[I[DI)Z
+ * Signature: ([DII[I[I[DI)V
  */
-JNIEXPORT jboolean JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3DII_3I_3I_3DI
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_math_JniMath_cumSum___3DII_3I_3I_3DI
 	(JNIEnv *, jobject, jdoubleArray, jint, jint, jintArray, jintArray, jdoubleArray, jint);
 
 #ifdef __cplusplus

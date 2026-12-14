@@ -4,25 +4,25 @@ internal expect object JniMath {
     fun argMax(arr: Any, offset: Int, size: Int, shape: IntArray, strides: IntArray?, dtype: Int): Int
     fun argMin(arr: Any, offset: Int, size: Int, shape: IntArray, strides: IntArray?, dtype: Int): Int
 
-    fun exp(arr: FloatArray, size: Int): Boolean
-    fun exp(arr: DoubleArray, size: Int): Boolean
-    fun expC(arr: FloatArray, size: Int): Boolean
-    fun expC(arr: DoubleArray, size: Int): Boolean
+    fun exp(arr: FloatArray, size: Int)
+    fun exp(arr: DoubleArray, size: Int)
+    fun expC(arr: FloatArray, size: Int)
+    fun expC(arr: DoubleArray, size: Int)
 
-    fun log(arr: FloatArray, size: Int): Boolean
-    fun log(arr: DoubleArray, size: Int): Boolean
-    fun logC(arr: FloatArray, size: Int): Boolean
-    fun logC(arr: DoubleArray, size: Int): Boolean
+    fun log(arr: FloatArray, size: Int)
+    fun log(arr: DoubleArray, size: Int)
+    fun logC(arr: FloatArray, size: Int)
+    fun logC(arr: DoubleArray, size: Int)
 
-    fun sin(arr: FloatArray, size: Int): Boolean
-    fun sin(arr: DoubleArray, size: Int): Boolean
-    fun sinC(arr: FloatArray, size: Int): Boolean
-    fun sinC(arr: DoubleArray, size: Int): Boolean
+    fun sin(arr: FloatArray, size: Int)
+    fun sin(arr: DoubleArray, size: Int)
+    fun sinC(arr: FloatArray, size: Int)
+    fun sinC(arr: DoubleArray, size: Int)
 
-    fun cos(arr: FloatArray, size: Int): Boolean
-    fun cos(arr: DoubleArray, size: Int): Boolean
-    fun cosC(arr: FloatArray, size: Int): Boolean
-    fun cosC(arr: DoubleArray, size: Int): Boolean
+    fun cos(arr: FloatArray, size: Int)
+    fun cos(arr: DoubleArray, size: Int)
+    fun cosC(arr: FloatArray, size: Int)
+    fun cosC(arr: DoubleArray, size: Int)
 
     fun array_max(arr: ByteArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?): Byte
     fun array_max(arr: ShortArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?): Short
@@ -45,10 +45,10 @@ internal expect object JniMath {
     fun sum(arr: FloatArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?): Float
     fun sum(arr: DoubleArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?): Double
 
-    fun cumSum(arr: ByteArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: ByteArray, axis: Int = -1): Boolean
-    fun cumSum(arr: ShortArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: ShortArray, axis: Int = -1): Boolean
-    fun cumSum(arr: IntArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: IntArray, axis: Int = -1): Boolean
-    fun cumSum(arr: LongArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: LongArray, axis: Int = -1): Boolean
-    fun cumSum(arr: FloatArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: FloatArray, axis: Int = -1): Boolean
-    fun cumSum(arr: DoubleArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: DoubleArray, axis: Int = -1): Boolean
+    fun cumSum(arr: ByteArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: ByteArray, axis: Int = -1)
+    fun cumSum(arr: ShortArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: ShortArray, axis: Int = -1)
+    fun cumSum(arr: IntArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: IntArray, axis: Int = -1)
+    fun cumSum(arr: LongArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: LongArray, axis: Int = -1)
+    fun cumSum(arr: FloatArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: FloatArray, axis: Int = -1)
+    fun cumSum(arr: DoubleArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?, out: DoubleArray, axis: Int = -1)
 }
