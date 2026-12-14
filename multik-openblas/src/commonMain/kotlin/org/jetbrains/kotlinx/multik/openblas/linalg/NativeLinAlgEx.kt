@@ -93,8 +93,7 @@ internal object NativeLinAlgEx : LinAlgEx {
         if (info < 0) error("LAPACK gesv rejected argument ${-info} passed by Multik.")
         if (info > 0) {
             throw ArithmeticException(
-                "Matrix a is singular or almost singular: U($info, $info) of its triangular factor is zero, " +
-                    "so the solution could not be computed."
+                "Matrix a is singular: U($info, $info) is exactly zero, so the solution could not be computed."
             )
         }
 

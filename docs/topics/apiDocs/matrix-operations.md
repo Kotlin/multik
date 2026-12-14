@@ -218,7 +218,8 @@ fun main() {
 
 ## Pitfalls
 
-* `inv` requires the matrix to be square and non-singular. A singular matrix will throw an exception.
+* `inv` requires the matrix to be square and non-singular. It throws `ArithmeticException` only when a pivot
+  of the LU factorization is exactly zero; a nearly singular matrix returns an inaccurate inverse without an error.
 * `pow` only accepts non-negative integer exponents.
 * SVD is experimental (`@ExperimentalMultikApi`) — use `@OptIn(ExperimentalMultikApi::class)`.
 * The pure Kotlin engine does not implement `svd`. It needs the OpenBLAS engine, which the default engine
