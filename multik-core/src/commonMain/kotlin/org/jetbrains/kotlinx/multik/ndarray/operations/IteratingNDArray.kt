@@ -2010,7 +2010,7 @@ private class CompensatedFloatSum {
     operator fun plusAssign(x: Float) {
         val y = x - compensation
         val t = value + y
-        compensation = t - value - y
+        compensation = if (t.isFinite()) t - value - y else 0f
         value = t
     }
 }
@@ -2024,7 +2024,7 @@ private class CompensatedDoubleSum {
     operator fun plusAssign(x: Double) {
         val y = x - compensation
         val t = value + y
-        compensation = t - value - y
+        compensation = if (t.isFinite()) t - value - y else 0.0
         value = t
     }
 }

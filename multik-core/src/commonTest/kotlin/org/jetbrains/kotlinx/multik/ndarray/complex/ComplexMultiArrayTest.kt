@@ -129,4 +129,17 @@ class ComplexMultiArrayTest {
         )
         assertEquals(ComplexDouble(9007199254740994.0, -9007199254740994.0), doubles.sum())
     }
+
+    @Test
+    fun testSumOfComplexArrayWithInfinityOrOverflow() {
+        val floats = mk.ndarray(
+            mk[ComplexFloat(Float.POSITIVE_INFINITY, Float.MAX_VALUE), ComplexFloat(1f, Float.MAX_VALUE), ComplexFloat(1f, 0f)]
+        )
+        assertEquals(ComplexFloat(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY), floats.sum())
+
+        val doubles = mk.ndarray(
+            mk[ComplexDouble(Double.POSITIVE_INFINITY, Double.MAX_VALUE), ComplexDouble(1.0, Double.MAX_VALUE), ComplexDouble(1.0, 0.0)]
+        )
+        assertEquals(ComplexDouble(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY), doubles.sum())
+    }
 }
