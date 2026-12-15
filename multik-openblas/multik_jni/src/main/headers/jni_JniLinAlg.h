@@ -10,18 +10,18 @@ extern "C" {
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    pow
- * Signature: ([FI[F)V
+ * Signature: (ZI[FIII[F[F)V
  */
-JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow___3FI_3F
-        (JNIEnv *, jobject, jfloatArray, jint, jfloatArray);
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow__ZI_3FIII_3F_3F
+        (JNIEnv *, jobject, jboolean, jint, jfloatArray, jint, jint, jint, jfloatArray, jfloatArray);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    pow
- * Signature: ([DI[D)V
+ * Signature: (ZI[DIII[D[D)V
  */
-JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow___3DI_3D
-        (JNIEnv *, jobject, jdoubleArray, jint, jdoubleArray);
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow__ZI_3DIII_3D_3D
+        (JNIEnv *, jobject, jboolean, jint, jdoubleArray, jint, jint, jint, jdoubleArray, jdoubleArray);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg

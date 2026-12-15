@@ -15,14 +15,19 @@ internal object KELinAlg : LinAlg {
         get() = KELinAlgEx
 
     override fun <T : Number> pow(mat: MultiArray<T, D2>, n: Int): NDArray<T, D2> {
+        requireSquare(mat.shape)
+        require(n >= 0) { "Matrix power must be non-negative: n = $n" }
         if (n == 0) return mk.identity(mat.shape[0], mat.dtype)
+        if (n == 1) return mat.deepCopy() as NDArray<T, D2>
 
-        return if (n % 2 == 0) {
-            val tmp = pow(mat, n / 2)
-            dot(tmp, tmp)
-        } else {
-            dot(mat, pow(mat, n - 1))
+        var result: MultiArray<T, D2> = mat
+        var bit = n.takeHighestOneBit() shr 1
+        while (bit != 0) {
+            result = dot(result, result)
+            if (n and bit != 0) result = dot(result, mat)
+            bit = bit shr 1
         }
+        return result as NDArray<T, D2>
     }
 
 //    override fun <T : Number> norm(mat: MultiArray<T, D2>, p: Int): Double {

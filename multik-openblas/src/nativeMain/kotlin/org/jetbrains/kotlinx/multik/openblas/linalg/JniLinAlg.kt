@@ -26,6 +26,8 @@ import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_double
 import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_float
+import org.jetbrains.kotlinx.multik.cinterop.pow_matrix_double
+import org.jetbrains.kotlinx.multik.cinterop.pow_matrix_float
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_double
@@ -47,12 +49,28 @@ import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual object JniLinAlg {
-    actual fun pow(mat: FloatArray, n: Int, result: FloatArray) {
-        TODO()
+    actual fun pow(
+        transA: Boolean, offsetA: Int, a: FloatArray, n: Int, lda: Int, power: Int, result: FloatArray, work: FloatArray
+    ) = a.usePinned { aPinned ->
+        result.usePinned { resultPinned ->
+            work.usePinned { workPinned ->
+                pow_matrix_float(
+                    transA, offsetA, aPinned.addressOf(0), lda, n, power, resultPinned.addressOf(0), workPinned.addressOf(0)
+                )
+            }
+        }
     }
 
-    actual fun pow(mat: DoubleArray, n: Int, result: DoubleArray) {
-        TODO()
+    actual fun pow(
+        transA: Boolean, offsetA: Int, a: DoubleArray, n: Int, lda: Int, power: Int, result: DoubleArray, work: DoubleArray
+    ) = a.usePinned { aPinned ->
+        result.usePinned { resultPinned ->
+            work.usePinned { workPinned ->
+                pow_matrix_double(
+                    transA, offsetA, aPinned.addressOf(0), lda, n, power, resultPinned.addressOf(0), workPinned.addressOf(0)
+                )
+            }
+        }
     }
 
     actual fun norm(norm: Char, m: Int, n: Int, mat: FloatArray, lda: Int): Float = mat.usePinned {

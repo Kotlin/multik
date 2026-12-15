@@ -3,6 +3,7 @@ package org.jetbrains.kotlinx.multik_kotlin.linAlg
 
 import org.jetbrains.kotlinx.multik.api.d1array
 import org.jetbrains.kotlinx.multik.api.d2array
+import org.jetbrains.kotlinx.multik.api.identity
 import org.jetbrains.kotlinx.multik.api.linalg.Norm
 import org.jetbrains.kotlinx.multik.api.linalg.dot
 import org.jetbrains.kotlinx.multik.api.linalg.norm
@@ -411,6 +412,19 @@ class KELinAlgTest {
             ComplexFloat(vec1_x_vec3 - vec2_x_vec4, vec1_x_vec4 + vec2_x_vec3)
         )
 
+    }
+
+    @Test
+    fun testMatrixPow() {
+        val random = Random(42)
+        val mat = mk.d2array(5, 5) { random.nextInt(-1, 2) }
+        for (n in 0..9) {
+            for (a in listOf(mat, mat.transpose(), mat[1..4, 0..3])) {
+                var expected = mk.identity<Int>(a.shape[0])
+                repeat(n) { expected = KELinAlgEx.dotMM(expected, a) }
+                assertEquals(expected, KELinAlg.pow(a, n))
+            }
+        }
     }
 
     @Test
