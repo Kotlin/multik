@@ -8,6 +8,7 @@ import org.jetbrains.kotlinx.multik.cinterop.eigen_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.eigen_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.eigen_double
 import org.jetbrains.kotlinx.multik.cinterop.eigen_float
+import org.jetbrains.kotlinx.multik.cinterop.get_num_threads
 import org.jetbrains.kotlinx.multik.cinterop.inverse_matrix_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.inverse_matrix_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.inverse_matrix_double
@@ -32,6 +33,7 @@ import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_double
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_float
+import org.jetbrains.kotlinx.multik.cinterop.set_num_threads
 import org.jetbrains.kotlinx.multik.cinterop.solve_linear_system_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.solve_linear_system_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.solve_linear_system_double
@@ -486,4 +488,8 @@ internal actual object JniLinAlg {
             ).useContents { ComplexDouble(real, imag) }
         }
     }
+
+    actual fun setNumThreads(n: Int) = set_num_threads(n)
+
+    actual fun getNumThreads(): Int = get_num_threads()
 }

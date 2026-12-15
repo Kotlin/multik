@@ -34,6 +34,29 @@ This section highlights practical guidelines for common performance pitfalls.
 
 See [Engines of Multik](engines-of-multik.md) for selection details.
 
+### Native engine threads
+
+The NATIVE engine runs linear algebra on OpenBLAS, which splits a call across several threads.
+Their number is one setting for the whole process. It starts from the first of the `OPENBLAS_NUM_THREADS`,
+`GOTO_NUM_THREADS`, and `OMP_NUM_THREADS` environment variables that is set, or else the number of CPUs,
+and `NativeEngine.setNumThreads` changes it at runtime:
+
+```kotlin
+import org.jetbrains.kotlinx.multik.openblas.NativeEngine
+
+NativeEngine.setNumThreads(1)
+println(NativeEngine.getNumThreads()) // 1
+```
+
+Lower it when:
+
+- **Your code already calls Multik from several threads at once.** With one OpenBLAS thread per call,
+  the calls run side by side instead of waiting for each other.
+- **The process has a CPU limit**, as in a container: OpenBLAS counts all CPUs of the machine.
+
+`NativeEngine` is part of `multik-openblas`, which `multik-default` includes on JVM, Android, and desktop Native.
+On the JVM, each class loader that loads Multik has its own setting.
+
 ## Prefer contiguous data
 
 Multik uses a contiguous primitive array under the hood.

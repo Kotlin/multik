@@ -78,7 +78,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     LuLock lock(LuLock::kInv, LuLock::kFloat, n, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
-    int info = inverse_matrix_float(n, A, lda);
+    int info = inverse_matrix_float_unlocked(n, A, lda);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
 
@@ -95,7 +95,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     LuLock lock(LuLock::kInv, LuLock::kDouble, n, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
-    int info = inverse_matrix_double(n, A, lda);
+    int info = inverse_matrix_double_unlocked(n, A, lda);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
 
@@ -112,7 +112,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     LuLock lock(LuLock::kInv, LuLock::kComplexFloat, n, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
-    int info = inverse_matrix_complex_float(n, A, lda);
+    int info = inverse_matrix_complex_float_unlocked(n, A, lda);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
 
@@ -129,7 +129,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     LuLock lock(LuLock::kInv, LuLock::kComplexDouble, n, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
-    int info = inverse_matrix_complex_double(n, A, lda);
+    int info = inverse_matrix_complex_double_unlocked(n, A, lda);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
 
@@ -219,7 +219,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
-    int info = plu_matrix_float(m, n, A, lda, IPIV);
+    int info = plu_matrix_float_unlocked(m, n, A, lda, IPIV);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_ipiv, IPIV, 0);
@@ -238,7 +238,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
-    int info = plu_matrix_double(m, n, A, lda, IPIV);
+    int info = plu_matrix_double_unlocked(m, n, A, lda, IPIV);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_ipiv, IPIV, 0);
@@ -257,7 +257,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
-    int info = plu_matrix_complex_float(m, n, A, lda, IPIV);
+    int info = plu_matrix_complex_float_unlocked(m, n, A, lda, IPIV);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_ipiv, IPIV, 0);
@@ -276,7 +276,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
-    int info = plu_matrix_complex_double(m, n, A, lda, IPIV);
+    int info = plu_matrix_complex_double_unlocked(m, n, A, lda, IPIV);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_ipiv, IPIV, 0);
@@ -467,7 +467,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (float *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 
-    int info = solve_linear_system_float(n, nrhs, A, lda, B, ldb);
+    int info = solve_linear_system_float_unlocked(n, nrhs, A, lda, B, ldb);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_b, B, 0);
@@ -486,7 +486,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (double *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 
-    int info = solve_linear_system_double(n, nrhs, A, lda, B, ldb);
+    int info = solve_linear_system_double_unlocked(n, nrhs, A, lda, B, ldb);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_b, B, 0);
@@ -505,7 +505,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (float *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 
-    int info = solve_linear_system_complex_float(n, nrhs, A, lda, B, ldb);
+    int info = solve_linear_system_complex_float_unlocked(n, nrhs, A, lda, B, ldb);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_b, B, 0);
@@ -524,7 +524,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (double *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 
-    int info = solve_linear_system_complex_double(n, nrhs, A, lda, B, ldb);
+    int info = solve_linear_system_complex_double_unlocked(n, nrhs, A, lda, B, ldb);
 
     env->ReleasePrimitiveArrayCritical(j_a, A, 0);
     env->ReleasePrimitiveArrayCritical(j_b, B, 0);
@@ -765,4 +765,24 @@ JNIEXPORT jobject JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniL
     env->ReleasePrimitiveArrayCritical(j_y, B, 0);
     jobject ret = newComplexDouble(env, cd.real, cd.imag);
     return ret;
+}
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    setNumThreads
+ * Signature: (I)V
+ */
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_setNumThreads
+        (JNIEnv *env, jobject jobj, jint n) {
+    set_num_threads(n);
+}
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    getNumThreads
+ * Signature: ()I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_getNumThreads
+        (JNIEnv *env, jobject jobj) {
+    return get_num_threads();
 }

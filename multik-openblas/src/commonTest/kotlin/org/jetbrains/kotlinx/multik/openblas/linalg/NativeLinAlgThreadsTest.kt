@@ -5,12 +5,23 @@ import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 import org.jetbrains.kotlinx.multik.openblas.DataStructure
+import org.jetbrains.kotlinx.multik.openblas.NativeEngine
 import org.jetbrains.kotlinx.multik.openblas.NativeTestBase
 import org.jetbrains.kotlinx.multik.openblas.assertComplexFloatingNDArray
 import org.jetbrains.kotlinx.multik.openblas.assertFloatingNDArray
 import org.jetbrains.kotlinx.multik.openblas.runConcurrently
 import org.jetbrains.kotlinx.multik.openblas.runOnSmallStack
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 private const val N = 300
 
@@ -65,8 +76,64 @@ class NativeLinAlgThreadsTest : NativeTestBase() {
     }
 
     @Test
-    fun testConcurrentLuOps() = runConcurrently(4) { i ->
-        val data = DataStructure(i)
+    fun testConcurrentLuOps() = runConcurrently(4) { i -> checkLuOps(DataStructure(i)) }
+
+    @OptIn(ExperimentalAtomicApi::class)
+    @Test
+    fun testSetNumThreadsWaitsForRunningLuCalls() {
+        val initial = NativeEngine.getNumThreads()
+        NativeEngine.setNumThreads(1)
+        val n = 2000
+        val a = DoubleArray(n * n) { if (it % (n + 1) == 0) n.toDouble() else it % 1000 / 1000.0 }
+        val start = TimeSource.Monotonic.markNow()
+        val started = AtomicBoolean(false)
+        val invReturned = AtomicLong(0)
+        val setCalled = AtomicLong(0)
+        val setReturned = AtomicLong(0)
+        runConcurrently(2) { i ->
+            if (i == 0) {
+                started.store(true)
+                JniLinAlg.inv(n, a, n)
+                invReturned.store(start.elapsedNow().inWholeMicroseconds)
+            } else {
+                while (!started.load()) {}
+                spin(100.milliseconds)
+                setCalled.store(start.elapsedNow().inWholeMicroseconds)
+                NativeEngine.setNumThreads(2)
+                setReturned.store(start.elapsedNow().inWholeMicroseconds)
+            }
+        }
+        NativeEngine.setNumThreads(initial)
+        assertTrue(invReturned.load() > setCalled.load(), "inv finished before setNumThreads was called")
+        val early = (invReturned.load() - setReturned.load()).microseconds
+        assertTrue(early < 50.milliseconds, "setNumThreads returned $early before inv")
+    }
+
+    @OptIn(ExperimentalAtomicApi::class)
+    @Test
+    fun testSetNumThreadsDuringConcurrentLuOps() {
+        val initial = NativeEngine.getNumThreads()
+        val finishedWorkers = AtomicInt(0)
+        runConcurrently(4) { i ->
+            if (i == 0) {
+                var threads = 1
+                while (finishedWorkers.load() < 3) {
+                    NativeEngine.setNumThreads(threads)
+                    threads = 3 - threads
+                    spin(2.milliseconds)
+                }
+            } else {
+                try {
+                    checkLuOps(DataStructure(i))
+                } finally {
+                    finishedWorkers.incrementAndFetch()
+                }
+            }
+        }
+        NativeEngine.setNumThreads(initial)
+    }
+
+    private fun checkLuOps(data: DataStructure) {
         repeat(3) {
             val a = data.getDoubleM(N)
             assertFloatingNDArray(mk.identity<Double>(N), NativeLinAlgEx.dotMM(a, NativeLinAlgEx.inv(a)), 1e-8)
@@ -75,5 +142,10 @@ class NativeLinAlgThreadsTest : NativeTestBase() {
             val (p, l, u) = NativeLinAlgEx.plu(a)
             assertFloatingNDArray(a, NativeLinAlgEx.dotMM(p, NativeLinAlgEx.dotMM(l, u)), 1e-10)
         }
+    }
+
+    private fun spin(duration: Duration) {
+        val start = TimeSource.Monotonic.markNow()
+        while (start.elapsedNow() < duration) {}
     }
 }
