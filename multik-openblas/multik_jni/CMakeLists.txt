@@ -184,7 +184,7 @@ endif ()
 ########################
 
 #### BUILD SHARED LIBRARY ####
-# Kotlin/Native links this archive next to libopenblas.a, see cinterop/libmultik.def.
+# Kotlin/Native links this archive next to libopenblas.a, see the host cinterop in build.gradle.kts.
 add_library(multik_gfortran_runtime STATIC src/main/cpp/gfortran_runtime.cpp)
 set_target_properties(multik_gfortran_runtime PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
