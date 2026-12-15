@@ -82,8 +82,8 @@ and loaded via JNI. Subsequent calls are fast.
 Yes. Every Multik module publishes an Android artifact (AAR), so add the same dependencies as on other targets.
 
 - Android artifacts require **minSdk 28**.
-- The native engine ships a library for **`arm64-v8a`** only. On other ABIs (`x86_64` emulators, `armeabi-v7a`),
-  `multik-default` uses the Kotlin engine instead.
+- The native engine ships libraries for **`arm64-v8a`**, **`armeabi-v7a`**, and **`x86_64`**, so it also runs on
+  32-bit devices and on the `x86_64` emulator. There is no library for 32-bit `x86`.
 - Depend on `multik-default` or `multik-openblas`, not on `multik-openblas-jvm`. The `-jvm` artifact is built for the
   desktop JVM: it bundles desktop `.so` files that fail Android builds with `"libmultik_jni-linuxX64.so is not an ABI"`.
 

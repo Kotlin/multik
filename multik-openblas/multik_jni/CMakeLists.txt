@@ -30,13 +30,25 @@ set(DYNAMIC_LIST )
 set(NOFORTRAN 0)
 set(TARGET_CPU )
 
-if(${TARGET_OS} STREQUAL "androidArm64")
-    set(suffix androidArm64)
+set(ANDROID_TARGETS androidArm64 androidArm32 androidX64)
+
+if(TARGET_OS IN_LIST ANDROID_TARGETS)
+    set(suffix ${TARGET_OS})
     set(HOSTCC gcc)
     set(RANLIB llvm-ranlib)
     set(AR llvm-ar)
     set(NOFORTRAN 1)
-    set(TARGET_CPU ARMV8)
+    if(${TARGET_OS} STREQUAL "androidArm64")
+        set(TARGET_CPU ARMV8)
+    elseif(${TARGET_OS} STREQUAL "androidArm32")
+        set(BINARY 32)
+        set(TARGET_CPU ARMV7)
+        # armeabi-v7a uses softfp. Without this, OpenBLAS also links libm_hard, which the NDK lacks.
+        set(ARM_SOFTFP_ABI 1)
+    else()
+        # NEHALEM needs nothing beyond SSE4.2, the baseline of the x86_64 Android ABI.
+        set(TARGET_CPU NEHALEM)
+    endif()
 elseif(${TARGET_OS} STREQUAL "linuxX64")
     set(suffix linuxX64)
     set(FC "gfortran -m64")
@@ -105,6 +117,9 @@ else ()
     if(TARGET_CPU)
         list(APPEND OPENBLAS_BUILD_ARGS TARGET=${TARGET_CPU})
     endif()
+    if(ARM_SOFTFP_ABI)
+        list(APPEND OPENBLAS_BUILD_ARGS ARM_SOFTFP_ABI=1)
+    endif()
     if(RANLIB)
         list(APPEND OPENBLAS_BUILD_ARGS RANLIB=${RANLIB})
     endif()
@@ -165,7 +180,7 @@ set(SRC_FILES_FOR_STATIC
 ### TARGETS
 if (${TARGET_OS} STREQUAL "mingwX64")
     set(LIB_GCC "-static-libgcc -static-libstdc++ -static -lpthread")
-elseif(${TARGET_OS} STREQUAL "androidArm64")
+elseif(TARGET_OS IN_LIST ANDROID_TARGETS)
     # libc++ is linked statically: nothing ships libc++_shared.so next to the library.
     # 16 KB ELF alignment: devices with 16 KB pages refuse to load 4 KB-aligned libraries.
     set(LIB_GCC "-ldl -lm -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined")
@@ -178,7 +193,7 @@ endif()
 ########################
 
 #### Find JNI files ####
-if (NOT ${TARGET_OS} STREQUAL androidArm64)
+if (NOT TARGET_OS IN_LIST ANDROID_TARGETS)
     find_package(JNI REQUIRED)
 endif ()
 ########################

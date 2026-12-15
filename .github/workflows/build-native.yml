@@ -25,7 +25,7 @@ on:
           - linuxX64
           - macosArm64
           - mingwX64
-          - androidArm64
+          - android
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.event.inputs.platform || 'all' }}
@@ -213,14 +213,27 @@ jobs:
             build/cmake-build/openblas-install/bin/libopenblas.dll
           retention-days: 90
 
-  # ── Android ARM64 ────────────────────────────────────────────
-  build-androidArm64:
-    name: Android ARM64
+  # ── Android ──────────────────────────────────────────────────
+  build-android:
+    name: Android ${{ matrix.abi }}
     if: >-
       github.event_name != 'workflow_dispatch' ||
       github.event.inputs.platform == 'all' ||
-      github.event.inputs.platform == 'androidArm64'
+      github.event.inputs.platform == 'android'
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: androidArm64
+            abi: arm64-v8a
+            clang: aarch64-linux-android
+          - target: androidArm32
+            abi: armeabi-v7a
+            clang: armv7a-linux-androideabi
+          - target: androidX64
+            abi: x86_64
+            clang: x86_64-linux-android
     env:
       NDK_VERSION: r27c
       ANDROID_API: 28
@@ -252,14 +265,14 @@ jobs:
         run: |
           TOOLCHAIN="/opt/android-ndk-${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64"
           echo "$TOOLCHAIN/bin" >> "$GITHUB_PATH"
-          echo "CMAKE_C_COMPILER=aarch64-linux-android${ANDROID_API}-clang" >> "$GITHUB_ENV"
-          echo "CMAKE_CXX_COMPILER=aarch64-linux-android${ANDROID_API}-clang++" >> "$GITHUB_ENV"
+          echo "CMAKE_C_COMPILER=${{ matrix.clang }}${ANDROID_API}-clang" >> "$GITHUB_ENV"
+          echo "CMAKE_CXX_COMPILER=${{ matrix.clang }}${ANDROID_API}-clang++" >> "$GITHUB_ENV"
 
       - name: Cache OpenBLAS build
         uses: actions/cache@v6
         with:
           path: build/cmake-build/openblas*
-          key: openblas-androidArm64-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt') }}
+          key: openblas-${{ matrix.target }}-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt') }}
 
       - name: Configure CMake
         run: |
@@ -267,16 +280,16 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER="$CMAKE_C_COMPILER" \
             -DCMAKE_CXX_COMPILER="$CMAKE_CXX_COMPILER" \
-            -DTARGET_OS=androidArm64 \
+            -DTARGET_OS=${{ matrix.target }} \
             -S multik-openblas/multik_jni \
             -B build/cmake-build
 
       - name: Build native library
-        run: cmake --build build/cmake-build --target multik_jni-androidArm64 -- -j "$(nproc)"
+        run: cmake --build build/cmake-build --target multik_jni-${{ matrix.target }} -- -j "$(nproc)"
 
       - name: Check native library
         run: |
-          lib=build/cmake-build/libmultik_jni-androidArm64.so
+          lib=build/cmake-build/libmultik_jni-${{ matrix.target }}.so
           if llvm-readelf --dynamic "$lib" | grep -q 'libc++_shared.so'; then
             echo "::error::$lib depends on libc++_shared.so, which nothing ships next to it"
             exit 1
@@ -291,7 +304,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: native-androidArm64
+          name: native-${{ matrix.target }}
           path: |
             build/cmake-build/libmultik_jni-*
           retention-days: 90
