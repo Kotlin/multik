@@ -3,6 +3,10 @@
 #include <ComplexDouble.h>
 #include <cstdint>
 
+extern "C" JNIEXPORT void JNICALL JNI_OnUnload(JavaVM *, void *) {
+  delete_gate_depth_key();
+}
+
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    pow

@@ -13,11 +13,13 @@ import org.jetbrains.kotlinx.multik.openblas.runConcurrently
 import org.jetbrains.kotlinx.multik.openblas.runOnSmallStack
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -84,20 +86,27 @@ class NativeLinAlgThreadsTest : NativeTestBase() {
         try {
             val n = 2000
             val a = DoubleArray(n * n) { if (it % (n + 1) == 0) n.toDouble() else it % 1000 / 1000.0 }
+            val start = TimeSource.Monotonic.markNow()
             val started = AtomicBoolean(false)
-            val finished = AtomicBoolean(false)
+            val invReturned = AtomicLong(0)
+            val setCalled = AtomicLong(0)
+            val setReturned = AtomicLong(0)
             runConcurrently(2) { i ->
                 if (i == 0) {
                     started.store(true)
                     JniLinAlg.inv(n, a, n)
-                    finished.store(true)
+                    invReturned.store(start.elapsedNow().inWholeMicroseconds)
                 } else {
                     while (!started.load()) {}
                     spin(100.milliseconds)
+                    setCalled.store(start.elapsedNow().inWholeMicroseconds)
                     NativeEngine.setNumThreads(2)
-                    assertTrue(finished.load(), "setNumThreads returned while inv was running")
+                    setReturned.store(start.elapsedNow().inWholeMicroseconds)
                 }
             }
+            assertTrue(invReturned.load() > setCalled.load(), "inv finished before setNumThreads was called")
+            val early = (invReturned.load() - setReturned.load()).microseconds
+            assertTrue(early < 50.milliseconds, "setNumThreads returned $early before inv")
         } finally {
             NativeEngine.setNumThreads(initial)
         }

@@ -115,5 +115,7 @@ class LuLock {
   bool gated_;
   bool locked_;
 };
+
+void delete_gate_depth_key();
 #endif
 #endif //CPP_MULTIK_JNI_SRC_MAIN_HEADERS_MK_LINALG_H_
