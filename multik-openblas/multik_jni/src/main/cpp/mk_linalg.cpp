@@ -2,6 +2,7 @@
 #include "cblas.h"
 #include "lapacke.h"
 #include "algorithm"
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <pthread.h>
@@ -40,13 +41,24 @@ static pthread_mutex_t gate_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t gate_cond = PTHREAD_COND_INITIALIZER;
 static int gate_calls = 0;
 static bool gate_closed = false;
-static thread_local int gate_depth = 0;
+static pthread_once_t gate_depth_once = PTHREAD_ONCE_INIT;
+static pthread_key_t gate_depth_key;
+
+static void init_gate_depth_key() { pthread_key_create(&gate_depth_key, nullptr); }
+
+// Not thread_local: the LTO build of the Android library turns it into ELF TLS, which Android 9 can't load.
+static intptr_t add_gate_depth(intptr_t delta) {
+  pthread_once(&gate_depth_once, init_gate_depth_key);
+  intptr_t depth = reinterpret_cast<intptr_t>(pthread_getspecific(gate_depth_key)) + delta;
+  pthread_setspecific(gate_depth_key, reinterpret_cast<void *>(depth));
+  return depth;
+}
 
 // Parallel getrf in OpenBLAS stalls when several threads call it at once, so LU-based calls take turns.
 LuLock::LuLock(Op op, Type type, long long m, long long n)
     : gated_(runs_in_parallel(op, type, m, n)), locked_(false) {
   if (!gated_) return;
-  if (gate_depth++ == 0) {
+  if (add_gate_depth(1) == 1) {
     pthread_mutex_lock(&gate_mutex);
     while (gate_closed) pthread_cond_wait(&gate_cond, &gate_mutex);
     ++gate_calls;
@@ -61,7 +73,7 @@ LuLock::LuLock(Op op, Type type, long long m, long long n)
 
 LuLock::~LuLock() {
   if (locked_) pthread_mutex_unlock(&lu_mutex);
-  if (gated_ && --gate_depth == 0) {
+  if (gated_ && add_gate_depth(-1) == 0) {
     pthread_mutex_lock(&gate_mutex);
     if (--gate_calls == 0) pthread_cond_broadcast(&gate_cond);
     pthread_mutex_unlock(&gate_mutex);
