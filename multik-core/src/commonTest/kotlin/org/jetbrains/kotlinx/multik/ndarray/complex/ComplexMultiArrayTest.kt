@@ -5,6 +5,7 @@ import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.sum
+import kotlin.math.pow
 import kotlin.math.ulp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -145,13 +146,19 @@ class ComplexMultiArrayTest {
     }
 
     @Test
-    fun testSumOfComplexArrayWhoseCorrectionOverflows() {
+    fun testSumOfComplexArrayNearMaxValue() {
         val f = Float.MAX_VALUE
-        val floats = mk.ndarray(mk[ComplexFloat(-1.5f * f.ulp, 0f), ComplexFloat(f, 0f), ComplexFloat(0f, 0f)])
-        assertEquals(ComplexFloat(f - f.ulp, 0f), floats.sum())
+        val fUlp = 2f.pow(104)
+        val floats = mk.ndarray(mk[ComplexFloat(-1.5f * fUlp, 0f), ComplexFloat(f, 0f), ComplexFloat(0f, 0f)])
+        assertEquals(ComplexFloat(f - fUlp, 0f), floats.sum())
+        val floatsCancelling = mk.ndarray(mk[ComplexFloat(0f, -(f - fUlp)), ComplexFloat(0f, 0.5f * fUlp), ComplexFloat(0f, f)])
+        assertEquals(ComplexFloat(0f, 1.5f * fUlp), floatsCancelling.sum())
 
         val d = Double.MAX_VALUE
-        val doubles = mk.ndarray(mk[ComplexDouble(-1.5 * d.ulp, 0.0), ComplexDouble(d, 0.0), ComplexDouble(0.0, 0.0)])
-        assertEquals(ComplexDouble(d - d.ulp, 0.0), doubles.sum())
+        val dUlp = d.ulp
+        val doubles = mk.ndarray(mk[ComplexDouble(-1.5 * dUlp, 0.0), ComplexDouble(d, 0.0), ComplexDouble(0.0, 0.0)])
+        assertEquals(ComplexDouble(d - dUlp, 0.0), doubles.sum())
+        val doublesCancelling = mk.ndarray(mk[ComplexDouble(0.0, -(d - dUlp)), ComplexDouble(0.0, 0.5 * dUlp), ComplexDouble(0.0, d)])
+        assertEquals(ComplexDouble(0.0, 1.5 * dUlp), doublesCancelling.sum())
     }
 }

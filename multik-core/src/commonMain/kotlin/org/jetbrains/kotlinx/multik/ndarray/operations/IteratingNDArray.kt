@@ -1379,7 +1379,7 @@ public fun <T : Number, D : Dimension> MultiArray<T, D>.sum(): T = mk.math.sum(t
 /**
  * Returns the sum of all elements in this array, or zero if the array is empty.
  *
- * The real and imaginary parts are summed separately with compensated (Kahan) summation.
+ * The real and imaginary parts are summed separately with compensated (Neumaier) summation.
  *
  * ```
  * val a = mk.ndarray(mk[ComplexFloat(1f, 2f), ComplexFloat(3f, -1f)])
@@ -1407,7 +1407,7 @@ public fun <D : Dimension> MultiArray<ComplexFloat, D>.sum(): ComplexFloat {
 /**
  * Returns the sum of all elements in this array, or zero if the array is empty.
  *
- * The real and imaginary parts are summed separately with compensated (Kahan) summation.
+ * The real and imaginary parts are summed separately with compensated (Neumaier) summation.
  */
 public fun <D : Dimension> MultiArray<ComplexDouble, D>.sum(): ComplexDouble {
     val re = CompensatedDoubleSum()
@@ -2001,32 +2001,32 @@ internal inline fun <reified T : Any> inferDataType(elements: List<T>): DataType
         ?: elements.firstOrNull()?.let { DataType.of(it) }
         ?: DataType.ofKClass(T::class)
 
-/** Kahan summation of [Float] values; [value] is the sum so far. */
+/** Neumaier summation of [Float] values; [value] is the sum so far. */
 private class CompensatedFloatSum {
-    var value = 0f
-        private set
+    private var sum = 0f
     private var compensation = 0f
 
+    val value: Float
+        get() = if (compensation.isFinite()) sum + compensation else sum
+
     operator fun plusAssign(x: Float) {
-        val y = x - compensation
-        val t = value + y
-        val correction = t - value - y
-        compensation = if (correction.isFinite()) correction else 0f
-        value = t
+        val t = sum + x
+        compensation += if (abs(sum) >= abs(x)) sum - t + x else x - t + sum
+        sum = t
     }
 }
 
-/** Kahan summation of [Double] values; [value] is the sum so far. */
+/** Neumaier summation of [Double] values; [value] is the sum so far. */
 private class CompensatedDoubleSum {
-    var value = 0.0
-        private set
+    private var sum = 0.0
     private var compensation = 0.0
 
+    val value: Double
+        get() = if (compensation.isFinite()) sum + compensation else sum
+
     operator fun plusAssign(x: Double) {
-        val y = x - compensation
-        val t = value + y
-        val correction = t - value - y
-        compensation = if (correction.isFinite()) correction else 0.0
-        value = t
+        val t = sum + x
+        compensation += if (abs(sum) >= abs(x)) sum - t + x else x - t + sum
+        sum = t
     }
 }
