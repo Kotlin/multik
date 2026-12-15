@@ -1372,9 +1372,60 @@ public fun <T : Number, D : Dimension> MultiArray<T, D>.sorted(): NDArray<T, D> 
 }
 
 /**
- * Returns the sum of all elements in the collection.
+ * Returns the sum of all elements in this array.
  */
-public fun <T : Number, D : Dimension> MultiArray<T, D>.sum(): T = mk.math.sum(this) // TODO: complex number
+public fun <T : Number, D : Dimension> MultiArray<T, D>.sum(): T = mk.math.sum(this)
+
+/**
+ * Returns the sum of all elements in this array, or zero if the array is empty.
+ *
+ * The real and imaginary parts are summed separately with compensated (Kahan) summation.
+ *
+ * ```
+ * val a = mk.ndarray(mk[ComplexFloat(1f, 2f), ComplexFloat(3f, -1f)])
+ * a.sum() // 4.0+(1.0)i
+ * ```
+ */
+public fun <D : Dimension> MultiArray<ComplexFloat, D>.sum(): ComplexFloat {
+    val re = CompensatedFloatSum()
+    val im = CompensatedFloatSum()
+    if (consistent) {
+        val flat = data.getComplexFloatArray().getFlatArray()
+        for (i in flat.indices step 2) {
+            re += flat[i]
+            im += flat[i + 1]
+        }
+    } else {
+        for (element in this) {
+            re += element.re
+            im += element.im
+        }
+    }
+    return ComplexFloat(re.value, im.value)
+}
+
+/**
+ * Returns the sum of all elements in this array, or zero if the array is empty.
+ *
+ * The real and imaginary parts are summed separately with compensated (Kahan) summation.
+ */
+public fun <D : Dimension> MultiArray<ComplexDouble, D>.sum(): ComplexDouble {
+    val re = CompensatedDoubleSum()
+    val im = CompensatedDoubleSum()
+    if (consistent) {
+        val flat = data.getComplexDoubleArray().getFlatArray()
+        for (i in flat.indices step 2) {
+            re += flat[i]
+            im += flat[i + 1]
+        }
+    } else {
+        for (element in this) {
+            re += element.re
+            im += element.im
+        }
+    }
+    return ComplexDouble(re.value, im.value)
+}
 
 /**
  * Returns the sum of all values produced by [selector] function applied to each element in the collection.
@@ -1950,3 +2001,30 @@ internal inline fun <reified T : Any> inferDataType(elements: List<T>): DataType
         ?: elements.firstOrNull()?.let { DataType.of(it) }
         ?: DataType.ofKClass(T::class)
 
+/** Kahan summation of [Float] values; [value] is the sum so far. */
+private class CompensatedFloatSum {
+    var value = 0f
+        private set
+    private var compensation = 0f
+
+    operator fun plusAssign(x: Float) {
+        val y = x - compensation
+        val t = value + y
+        compensation = t - value - y
+        value = t
+    }
+}
+
+/** Kahan summation of [Double] values; [value] is the sum so far. */
+private class CompensatedDoubleSum {
+    var value = 0.0
+        private set
+    private var compensation = 0.0
+
+    operator fun plusAssign(x: Double) {
+        val y = x - compensation
+        val t = value + y
+        compensation = t - value - y
+        value = t
+    }
+}

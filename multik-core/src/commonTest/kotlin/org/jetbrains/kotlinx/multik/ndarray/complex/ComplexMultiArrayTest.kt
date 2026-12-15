@@ -3,6 +3,8 @@ package org.jetbrains.kotlinx.multik.ndarray.complex
 import org.jetbrains.kotlinx.multik.api.d2arrayIndices
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
+import org.jetbrains.kotlinx.multik.ndarray.data.get
+import org.jetbrains.kotlinx.multik.ndarray.operations.sum
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -97,5 +99,34 @@ class ComplexMultiArrayTest {
 
         assertEquals(complex.shape, conj.shape)
         assertTrue(conj.isEmpty())
+    }
+
+    @Test
+    fun testSumOfComplexFloatArray() {
+        val complex = mk.d2arrayIndices(3, 4) { i, j -> ComplexFloat(i + j, i - j) }
+
+        assertEquals(ComplexFloat(30f, -6f), complex.sum())
+        assertEquals(ComplexFloat(21f, -3f), complex[1..2, 1..3].sum())
+        assertEquals(ComplexFloat.zero, mk.ndarray(emptyList<ComplexFloat>()).sum())
+    }
+
+    @Test
+    fun testSumOfComplexDoubleArray() {
+        val complex = mk.d2arrayIndices(3, 4) { i, j -> ComplexDouble(i + j, i - j) }
+
+        assertEquals(ComplexDouble(30.0, -6.0), complex.sum())
+        assertEquals(ComplexDouble(21.0, -3.0), complex[1..2, 1..3].sum())
+        assertEquals(ComplexDouble.zero, mk.ndarray(emptyList<ComplexDouble>()).sum())
+    }
+
+    @Test
+    fun testSumOfComplexArrayIsCompensated() {
+        val floats = mk.ndarray(mk[ComplexFloat(16777216f, -16777216f), ComplexFloat(1f, -1f), ComplexFloat(1f, -1f)])
+        assertEquals(ComplexFloat(16777218f, -16777218f), floats.sum())
+
+        val doubles = mk.ndarray(
+            mk[ComplexDouble(9007199254740992.0, -9007199254740992.0), ComplexDouble(1.0, -1.0), ComplexDouble(1.0, -1.0)]
+        )
+        assertEquals(ComplexDouble(9007199254740994.0, -9007199254740994.0), doubles.sum())
     }
 }
