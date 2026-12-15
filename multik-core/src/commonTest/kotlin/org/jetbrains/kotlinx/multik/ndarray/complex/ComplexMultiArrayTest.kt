@@ -5,6 +5,7 @@ import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.sum
+import kotlin.math.ulp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -141,5 +142,16 @@ class ComplexMultiArrayTest {
             mk[ComplexDouble(Double.POSITIVE_INFINITY, Double.MAX_VALUE), ComplexDouble(1.0, Double.MAX_VALUE), ComplexDouble(1.0, 0.0)]
         )
         assertEquals(ComplexDouble(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY), doubles.sum())
+    }
+
+    @Test
+    fun testSumOfComplexArrayWhoseCorrectionOverflows() {
+        val f = Float.MAX_VALUE
+        val floats = mk.ndarray(mk[ComplexFloat(-1.5f * f.ulp, 0f), ComplexFloat(f, 0f), ComplexFloat(0f, 0f)])
+        assertEquals(ComplexFloat(f - f.ulp, 0f), floats.sum())
+
+        val d = Double.MAX_VALUE
+        val doubles = mk.ndarray(mk[ComplexDouble(-1.5 * d.ulp, 0.0), ComplexDouble(d, 0.0), ComplexDouble(0.0, 0.0)])
+        assertEquals(ComplexDouble(d - d.ulp, 0.0), doubles.sum())
     }
 }
