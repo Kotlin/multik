@@ -6,21 +6,39 @@
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    pow
- * Signature: ([FI[F)V
+ * Signature: (ZI[FIII[F[F)V
  */
-JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow___3FI_3F
-        (JNIEnv *env, jobject jobj, jfloatArray mat, jint n, jfloatArray result) {
-    // TODO(Optimize pow)
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow__ZI_3FIII_3F_3F
+        (JNIEnv *env, jobject jobj, jboolean trans_a, jint offset_a, jfloatArray j_a, jint n, jint lda, jint power,
+         jfloatArray j_result, jfloatArray j_work) {
+    auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *result = (float *) env->GetPrimitiveArrayCritical(j_result, nullptr);
+    auto *work = (float *) env->GetPrimitiveArrayCritical(j_work, nullptr);
+
+    pow_matrix_float(trans_a, offset_a, A, lda, n, power, result, work);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_result, result, 0);
+    env->ReleasePrimitiveArrayCritical(j_work, work, 0);
 }
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    pow
- * Signature: ([DI[D)V
+ * Signature: (ZI[DIII[D[D)V
  */
-JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow___3DI_3D
-        (JNIEnv *env, jobject jobj, jdoubleArray mat, jint n, jdoubleArray result) {
-    // TODO(Optimize pow)
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow__ZI_3DIII_3D_3D
+        (JNIEnv *env, jobject jobj, jboolean trans_a, jint offset_a, jdoubleArray j_a, jint n, jint lda, jint power,
+         jdoubleArray j_result, jdoubleArray j_work) {
+    auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *result = (double *) env->GetPrimitiveArrayCritical(j_result, nullptr);
+    auto *work = (double *) env->GetPrimitiveArrayCritical(j_work, nullptr);
+
+    pow_matrix_double(trans_a, offset_a, A, lda, n, power, result, work);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_result, result, 0);
+    env->ReleasePrimitiveArrayCritical(j_work, work, 0);
 }
 
 

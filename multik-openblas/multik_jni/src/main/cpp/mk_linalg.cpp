@@ -368,6 +368,40 @@ void matrix_dot_complex_double(bool trans_a, int offsetA, double *A, int lda, in
   cblas_zgemm(CblasRowMajor, transA, transB, m, n, k, &alpha, A + offsetA, lda, B + offsetB, ldb, &beta, C, n);
 }
 
+template <typename T, typename Gemm>
+static void pow_matrix(Gemm gemm, bool trans_a, const T *A, int lda, int n, int power, T *result, T *work) {
+  CBLAS_TRANSPOSE trans = trans_a ? CblasTrans : CblasNoTrans;
+  const T *x = A;
+  CBLAS_TRANSPOSE trans_x = trans;
+  int ldx = lda;
+  T *buffers[] = {result, work};
+  int out = 0;
+
+  int bit = 1;
+  while (bit <= power >> 1) bit <<= 1;
+  for (bit >>= 1; bit != 0; bit >>= 1) {
+    gemm(CblasRowMajor, trans_x, trans_x, n, n, n, 1, x, ldx, x, ldx, 0, buffers[out], n);
+    x = buffers[out];
+    trans_x = CblasNoTrans;
+    ldx = n;
+    out ^= 1;
+    if (power & bit) {
+      gemm(CblasRowMajor, CblasNoTrans, trans, n, n, n, 1, x, n, A, lda, 0, buffers[out], n);
+      x = buffers[out];
+      out ^= 1;
+    }
+  }
+  if (x != result) std::copy(x, x + static_cast<size_t>(n) * n, result);
+}
+
+void pow_matrix_float(bool trans_a, int offsetA, float *A, int lda, int n, int power, float *result, float *work) {
+  pow_matrix(cblas_sgemm, trans_a, A + offsetA, lda, n, power, result, work);
+}
+
+void pow_matrix_double(bool trans_a, int offsetA, double *A, int lda, int n, int power, double *result, double *work) {
+  pow_matrix(cblas_dgemm, trans_a, A + offsetA, lda, n, power, result, work);
+}
+
 void matrix_dot_vector_float(bool trans_a, int offsetA, float *A, int lda, int m, int n, int offsetX, float *X, int incx, float *Y) {
   float alpha = 1.0, beta = 0.0;
   CBLAS_TRANSPOSE transA;

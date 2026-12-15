@@ -82,6 +82,10 @@ void matrix_dot_complex_float(bool trans_a, int offsetA, float *A, int lda, int 
 void matrix_dot_complex_double(bool trans_a, int offsetA, double *A, int lda, int m, int n, int k,
 							   bool trans_b, int offsetB, double *B, int ldb, double *C);
 
+void pow_matrix_float(bool trans_a, int offsetA, float *A, int lda, int n, int power, float *result, float *work);
+
+void pow_matrix_double(bool trans_a, int offsetA, double *A, int lda, int n, int power, double *result, double *work);
+
 void matrix_dot_vector_float(bool trans_a, int offsetA, float *A, int lda, int m, int n, int offsetX, float *X, int incx, float *Y);
 
 void matrix_dot_vector_double(bool trans_a, int offsetA, double *A, int lda, int m, int n, int offsetX, double *X, int incx, double *Y);

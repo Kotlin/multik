@@ -780,22 +780,24 @@ class NativeLinAlgTest : NativeTestBase() {
     // --- Matrix pow ---
 
     @Test
-    fun `matrix pow`() {
-        val a = data.getDoubleM(4)
+    fun testMatrixPow() {
+        val random = Random(42)
+        val double = mk.d2array(5, 5) { random.nextInt(-1, 2).toDouble() }
+        val float = double.toType<Float>()
+        for (n in 0..9) {
+            for (a in listOf(double, double.transpose(), double[1..4, 0..3])) {
+                assertEquals(powByProducts(a, n), NativeLinAlg.pow(a, n))
+            }
+            for (a in listOf(float, float.transpose(), float[1..4, 0..3])) {
+                assertEquals(powByProducts(a, n), NativeLinAlg.pow(a, n))
+            }
+        }
+    }
 
-        // pow(A, 0) = I
-        val powZero = NativeLinAlg.pow(a, 0)
-        assertFloatingNDArray(mk.identity<Double>(4), powZero)
-
-        // pow(A, 2) = A * A
-        val powTwo = NativeLinAlg.pow(a, 2)
-        val expected = NativeLinAlg.dot(a, a)
-        assertFloatingNDArray(expected, powTwo, epsilon = 1e-8)
-
-        // pow(A, 3) = A * A * A
-        val powThree = NativeLinAlg.pow(a, 3)
-        val expected3 = NativeLinAlg.dot(a, NativeLinAlg.dot(a, a))
-        assertFloatingNDArray(expected3, powThree, epsilon = 1e-7)
+    private fun <T : Number> powByProducts(a: MultiArray<T, D2>, n: Int): NDArray<T, D2> {
+        var product = mk.identity<T>(a.shape[0], a.dtype)
+        repeat(n) { product = NativeLinAlgEx.dotMM(product, a) }
+        return product
     }
 
     // --- Norm ---

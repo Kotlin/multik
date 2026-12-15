@@ -41,6 +41,11 @@ class NativeLinAlgErrorTest : NativeTestBase() {
     }
 
     @Test
+    fun testPowWithANegativeExponentThrowsIllegalArgumentException() {
+        assertFailsWith<IllegalArgumentException> { NativeLinAlg.pow(singular, -1) }
+    }
+
+    @Test
     fun testMismatchedShapesThrowIllegalArgumentException() {
         val b = mk.ndarray(mk[1.0, 2.0, 3.0])
         assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.solve(singular, b) }

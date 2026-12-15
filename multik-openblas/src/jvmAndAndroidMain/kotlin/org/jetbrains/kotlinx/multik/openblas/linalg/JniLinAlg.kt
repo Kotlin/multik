@@ -4,8 +4,8 @@ import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 
 internal actual object JniLinAlg {
-    actual external fun pow(mat: FloatArray, n: Int, result: FloatArray)
-    actual external fun pow(mat: DoubleArray, n: Int, result: DoubleArray)
+    actual external fun pow(transA: Boolean, offsetA: Int, a: FloatArray, n: Int, lda: Int, power: Int, result: FloatArray, work: FloatArray)
+    actual external fun pow(transA: Boolean, offsetA: Int, a: DoubleArray, n: Int, lda: Int, power: Int, result: DoubleArray, work: DoubleArray)
     actual external fun norm(norm: Char, m: Int, n: Int, mat: FloatArray, lda: Int): Float
     actual external fun norm(norm: Char, m: Int, n: Int, mat: DoubleArray, lda: Int): Double
 

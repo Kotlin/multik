@@ -4,8 +4,18 @@ import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 
 internal expect object JniLinAlg {
-    fun pow(mat: FloatArray, n: Int, result: FloatArray)
-    fun pow(mat: DoubleArray, n: Int, result: DoubleArray)
+    /**
+     * Writes [a] raised to [power] into [result].
+     *
+     * @param transA transposed matrix [a]
+     * @param offsetA offset of the matrix [a]
+     * @param n number of rows and columns of the matrix [a]
+     * @param lda first dimension of the matrix [a]
+     * @param power exponent, at least 2
+     * @param work scratch array of n * n elements
+     */
+    fun pow(transA: Boolean, offsetA: Int, a: FloatArray, n: Int, lda: Int, power: Int, result: FloatArray, work: FloatArray)
+    fun pow(transA: Boolean, offsetA: Int, a: DoubleArray, n: Int, lda: Int, power: Int, result: DoubleArray, work: DoubleArray)
     fun norm(norm: Char, m: Int, n: Int, mat: FloatArray, lda: Int): Float
     fun norm(norm: Char, m: Int, n: Int, mat: DoubleArray, lda: Int): Double
 

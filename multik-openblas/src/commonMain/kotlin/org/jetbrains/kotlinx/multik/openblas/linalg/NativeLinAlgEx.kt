@@ -457,7 +457,7 @@ private fun requireDotShape(aShape: IntArray, bShape: IntArray) = require(aShape
  * A matrix as BLAS reads it: row-major from the offset of [array], [ld] elements apart from row to row,
  * and transposed if [trans] is set.
  */
-private data class BlasMatrix<T>(val array: MultiArray<T, D2>, val trans: Boolean, val ld: Int) {
+internal data class BlasMatrix<T>(val array: MultiArray<T, D2>, val trans: Boolean, val ld: Int) {
     init {
         // BLAS does not fail on a smaller ld: it prints to stderr and leaves the result unwritten.
         val rowLength = if (trans) array.shape[0] else array.shape[1]
@@ -472,7 +472,7 @@ private data class BlasMatrix<T>(val array: MultiArray<T, D2>, val trans: Boolea
  * The stride of an axis of length 1 is never used, so it is not checked: such an axis, as in `a[0]` of a 3D array
  * or in a single column, may have a stride smaller than BLAS accepts.
  */
-private fun <T> MultiArray<T, D2>.toBlasMatrix(): BlasMatrix<T> {
+internal fun <T> MultiArray<T, D2>.toBlasMatrix(): BlasMatrix<T> {
     val (rows, cols) = shape
     val (rowStride, colStride) = strides
     return when {
