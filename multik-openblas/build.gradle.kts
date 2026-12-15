@@ -58,9 +58,15 @@ kotlin {
 
                 if (isHostTarget) {
                     val cppDir = "${projectDir}/multik_jni/src/main/cpp"
-                    val openblasIncludeDir = "${projectDir}/build/cmake-build/openblas-install/include"
+                    val cmakeBuildDir = "${projectDir}/build/cmake-build"
+                    val openblasIncludeDir = "$cmakeBuildDir/openblas-install/include"
 
                     includeDirs.allHeaders(openblasIncludeDir)
+
+                    extraOpts("-libraryPath", "$cmakeBuildDir/openblas-install/lib")
+                    extraOpts("-libraryPath", cmakeBuildDir)
+                    extraOpts("-staticLibrary", "libopenblas.a")
+                    extraOpts("-staticLibrary", "libmultik_gfortran_runtime.a")
 
                     if (konanTarget.family == LINUX) {
                         compilerOpts("-DFORCE_OPENBLAS_COMPLEX_STRUCT=1")
