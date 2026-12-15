@@ -112,6 +112,7 @@ class LuLock {
   LuLock &operator=(const LuLock &) = delete;
 
  private:
+  bool gated_;
   bool locked_;
 };
 #endif

@@ -5,7 +5,7 @@ import org.jetbrains.kotlinx.multik.api.EngineMultikException
 internal expect fun libLoader(name: String): Loader
 
 /**
- * Loads the native library once per process, where the platform needs loading.
+ * Loads the native library once per class loader, where the platform needs loading.
  *
  * @throws EngineMultikException if the library can't be loaded.
  */

@@ -35,11 +35,15 @@ public open class NativeEngine : Engine() {
 
     public companion object {
         /**
-         * Sets the number of threads OpenBLAS uses for one linear algebra call, for the whole process.
+         * Sets the number of threads OpenBLAS uses for one linear algebra call, for every [NativeEngine] in
+         * the process.
          *
-         * Applies to calls that start after it returns. If the application already calls the engine from
-         * several threads at once, 1 is usually faster: each call then runs on its calling thread, without
-         * waiting for the others.
+         * It waits for running `inv`, `solve` and `plu` calls on large matrices to finish, and calls that start
+         * after it returns use the new number. If the application already calls the engine from several threads
+         * at once, 1 is usually faster: each call then runs on its calling thread, without waiting for the others.
+         *
+         * On the JVM, each class loader that loads Multik has its own copy of the native library, with its own
+         * number.
          *
          * ```
          * NativeEngine.setNumThreads(1)
@@ -60,8 +64,8 @@ public open class NativeEngine : Engine() {
          * Returns the number of threads OpenBLAS uses for one linear algebra call.
          *
          * Until [setNumThreads] is called, it is taken from the first of the environment variables
-         * `OPENBLAS_NUM_THREADS`, `GOTO_NUM_THREADS` and `OMP_NUM_THREADS` that is set, or else is the number
-         * of CPUs. This initial number never exceeds the number of CPUs or 64.
+         * `OPENBLAS_NUM_THREADS`, `GOTO_NUM_THREADS` and `OMP_NUM_THREADS` that is set to a positive number, or
+         * else is the number of CPUs. This initial number never exceeds the number of CPUs or 64.
          *
          * @throws EngineMultikException if the native library can't be loaded.
          * @see setNumThreads

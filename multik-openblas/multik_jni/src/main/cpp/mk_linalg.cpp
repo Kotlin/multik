@@ -34,9 +34,25 @@ static bool runs_in_parallel(LuLock::Op op, LuLock::Type type, long long m, long
   return true;
 }
 
+// LU calls that OpenBLAS may run on several threads pass the gate; set_num_threads closes it and waits for them,
+// so a call that took no lock under one OpenBLAS thread never turns parallel halfway.
+static pthread_mutex_t gate_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t gate_cond = PTHREAD_COND_INITIALIZER;
+static int gate_calls = 0;
+static bool gate_closed = false;
+static thread_local int gate_depth = 0;
+
 // Parallel getrf in OpenBLAS stalls when several threads call it at once, so LU-based calls take turns.
 LuLock::LuLock(Op op, Type type, long long m, long long n)
-    : locked_(runs_in_parallel(op, type, m, n) && openblas_get_num_threads() > 1) {
+    : gated_(runs_in_parallel(op, type, m, n)), locked_(false) {
+  if (!gated_) return;
+  if (gate_depth++ == 0) {
+    pthread_mutex_lock(&gate_mutex);
+    while (gate_closed) pthread_cond_wait(&gate_cond, &gate_mutex);
+    ++gate_calls;
+    pthread_mutex_unlock(&gate_mutex);
+  }
+  locked_ = openblas_get_num_threads() > 1;
   if (locked_) {
     pthread_once(&lu_mutex_once, init_lu_mutex);
     pthread_mutex_lock(&lu_mutex);
@@ -45,15 +61,23 @@ LuLock::LuLock(Op op, Type type, long long m, long long n)
 
 LuLock::~LuLock() {
   if (locked_) pthread_mutex_unlock(&lu_mutex);
+  if (gated_ && --gate_depth == 0) {
+    pthread_mutex_lock(&gate_mutex);
+    if (--gate_calls == 0) pthread_cond_broadcast(&gate_cond);
+    pthread_mutex_unlock(&gate_mutex);
+  }
 }
 
-static pthread_mutex_t num_threads_mutex = PTHREAD_MUTEX_INITIALIZER;
-
-// Concurrent openblas_set_num_threads calls can corrupt the OpenBLAS thread pool.
+// Setters take turns too: concurrent openblas_set_num_threads calls can corrupt the OpenBLAS thread pool.
 void set_num_threads(int n) {
-  pthread_mutex_lock(&num_threads_mutex);
+  pthread_mutex_lock(&gate_mutex);
+  while (gate_closed) pthread_cond_wait(&gate_cond, &gate_mutex);
+  gate_closed = true;
+  while (gate_calls > 0) pthread_cond_wait(&gate_cond, &gate_mutex);
   openblas_set_num_threads(n);
-  pthread_mutex_unlock(&num_threads_mutex);
+  gate_closed = false;
+  pthread_cond_broadcast(&gate_cond);
+  pthread_mutex_unlock(&gate_mutex);
 }
 
 int get_num_threads() {
