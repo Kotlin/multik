@@ -2,22 +2,11 @@
 #include "cblas.h"
 #include "lapacke.h"
 #include "algorithm"
-#include <atomic>
-#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <pthread.h>
 
-static pthread_once_t lu_mutex_once = PTHREAD_ONCE_INIT;
-static pthread_mutex_t lu_mutex;
-
-static void init_lu_mutex() {
-  pthread_mutexattr_t attr;
-  pthread_mutexattr_init(&attr);
-  pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
-  pthread_mutex_init(&lu_mutex, &attr);
-  pthread_mutexattr_destroy(&attr);
-}
+static pthread_mutex_t lu_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 // Sizes from which OpenBLAS 0.3.34 runs getrf, gesv and trtri (called by getri) on several threads,
 // see interface/lapack/{getrf,zgetrf,gesv,trtri,ztrtri}.c.
@@ -42,49 +31,22 @@ static pthread_mutex_t gate_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t gate_cond = PTHREAD_COND_INITIALIZER;
 static int gate_calls = 0;
 static bool gate_closed = false;
-static pthread_once_t gate_depth_once = PTHREAD_ONCE_INIT;
-static pthread_key_t gate_depth_key;
-static std::atomic<bool> gate_depth_ready(false);
-
-static void init_gate_depth_key() { gate_depth_ready = pthread_key_create(&gate_depth_key, nullptr) == 0; }
-
-// Without the key, LU calls skip the gate, and set_num_threads doesn't wait for them.
-static bool has_gate_depth() {
-  pthread_once(&gate_depth_once, init_gate_depth_key);
-  return gate_depth_ready;
-}
-
-// Not thread_local: the LTO build of the Android library turns it into ELF TLS, which Android 9 can't load.
-static intptr_t add_gate_depth(intptr_t delta) {
-  intptr_t depth = reinterpret_cast<intptr_t>(pthread_getspecific(gate_depth_key)) + delta;
-  pthread_setspecific(gate_depth_key, reinterpret_cast<void *>(depth));
-  return depth;
-}
-
-void delete_gate_depth_key() {
-  if (gate_depth_ready) pthread_key_delete(gate_depth_key);
-}
 
 // Parallel getrf in OpenBLAS stalls when several threads call it at once, so LU-based calls take turns.
-LuLock::LuLock(Op op, Type type, long long m, long long n) : gated_(false), locked_(false) {
-  if (!runs_in_parallel(op, type, m, n)) return;
-  gated_ = has_gate_depth();
-  if (gated_ && add_gate_depth(1) == 1) {
-    pthread_mutex_lock(&gate_mutex);
-    while (gate_closed) pthread_cond_wait(&gate_cond, &gate_mutex);
-    ++gate_calls;
-    pthread_mutex_unlock(&gate_mutex);
-  }
+LuLock::LuLock(Op op, Type type, long long m, long long n)
+    : gated_(runs_in_parallel(op, type, m, n)), locked_(false) {
+  if (!gated_) return;
+  pthread_mutex_lock(&gate_mutex);
+  while (gate_closed) pthread_cond_wait(&gate_cond, &gate_mutex);
+  ++gate_calls;
+  pthread_mutex_unlock(&gate_mutex);
   locked_ = openblas_get_num_threads() > 1;
-  if (locked_) {
-    pthread_once(&lu_mutex_once, init_lu_mutex);
-    pthread_mutex_lock(&lu_mutex);
-  }
+  if (locked_) pthread_mutex_lock(&lu_mutex);
 }
 
 LuLock::~LuLock() {
   if (locked_) pthread_mutex_unlock(&lu_mutex);
-  if (gated_ && add_gate_depth(-1) == 0) {
+  if (gated_) {
     pthread_mutex_lock(&gate_mutex);
     if (--gate_calls == 0) pthread_cond_broadcast(&gate_cond);
     pthread_mutex_unlock(&gate_mutex);
@@ -103,8 +65,12 @@ void set_num_threads(int n) {
   pthread_mutex_unlock(&gate_mutex);
 }
 
+// openblas_get_num_threads reads without a lock what openblas_set_num_threads writes.
 int get_num_threads() {
-  return openblas_get_num_threads();
+  pthread_mutex_lock(&gate_mutex);
+  int n = openblas_get_num_threads();
+  pthread_mutex_unlock(&gate_mutex);
+  return n;
 }
 
 float vector_dot_float(int n, int offsetX, float *X, int incx, int offsetY, float *Y, int incy) {
@@ -201,27 +167,23 @@ int qr_matrix_complex_double(int m, int n, double *AQ, int lda, double *R) {
   return LAPACKE_zungqr(LAPACK_ROW_MAJOR, m, mn, mn, aq, lda, tau);
 }
 
-int plu_matrix_float(int m, int n, float *A, int lda, int *IPIV) {
-  LuLock lock(LuLock::kPlu, LuLock::kFloat, m, n);
+int plu_matrix_float_unlocked(int m, int n, float *A, int lda, int *IPIV) {
   int info = LAPACKE_sgetrf(LAPACK_ROW_MAJOR, m, n, A, lda, IPIV);
   return info;
 }
 
-int plu_matrix_double(int m, int n, double *A, int lda, int *IPIV) {
-  LuLock lock(LuLock::kPlu, LuLock::kDouble, m, n);
+int plu_matrix_double_unlocked(int m, int n, double *A, int lda, int *IPIV) {
   int info = LAPACKE_dgetrf(LAPACK_ROW_MAJOR, m, n, A, lda, IPIV);
   return info;
 }
 
-int plu_matrix_complex_float(int m, int n, float *A, int lda, int *IPIV) {
-  LuLock lock(LuLock::kPlu, LuLock::kComplexFloat, m, n);
+int plu_matrix_complex_float_unlocked(int m, int n, float *A, int lda, int *IPIV) {
   lapack_complex_float *a = (lapack_complex_float *)A;
   int info = LAPACKE_cgetrf(LAPACK_ROW_MAJOR, m, n, a, lda, IPIV);
   return info;
 }
 
-int plu_matrix_complex_double(int m, int n, double *A, int lda, int *IPIV) {
-  LuLock lock(LuLock::kPlu, LuLock::kComplexDouble, m, n);
+int plu_matrix_complex_double_unlocked(int m, int n, double *A, int lda, int *IPIV) {
   lapack_complex_double *a = (lapack_complex_double *)A;
   int info = LAPACKE_zgetrf(LAPACK_ROW_MAJOR, m, n, a, lda, IPIV);
   return info;
@@ -253,22 +215,19 @@ int svd_matrix_complex_double(int m, int n, double *A, int lda, double *S, doubl
   return info;
 }
 
-int solve_linear_system_float(int n, int nrhs, float *A, int lda, float *b, int ldb) {
-  LuLock lock(LuLock::kSolve, LuLock::kFloat, n, n);
+int solve_linear_system_float_unlocked(int n, int nrhs, float *A, int lda, float *b, int ldb) {
   int ipiv[n];
   int info = LAPACKE_sgesv(LAPACK_ROW_MAJOR, n, nrhs, A, lda, ipiv, b, ldb);
   return info;
 }
 
-int solve_linear_system_double(int n, int nrhs, double *A, int lda, double *b, int ldb) {
-  LuLock lock(LuLock::kSolve, LuLock::kDouble, n, n);
+int solve_linear_system_double_unlocked(int n, int nrhs, double *A, int lda, double *b, int ldb) {
   int ipiv[n];
   int info = LAPACKE_dgesv(LAPACK_ROW_MAJOR, n, nrhs, A, lda, ipiv, b, ldb);
   return info;
 }
 
-int solve_linear_system_complex_float(int n, int nrhs, float *A, int lda, float *B, int ldb) {
-  LuLock lock(LuLock::kSolve, LuLock::kComplexFloat, n, n);
+int solve_linear_system_complex_float_unlocked(int n, int nrhs, float *A, int lda, float *B, int ldb) {
   int ipiv[n];
   lapack_complex_float *a = (lapack_complex_float *)A;
   lapack_complex_float *b = (lapack_complex_float *)B;
@@ -276,8 +235,7 @@ int solve_linear_system_complex_float(int n, int nrhs, float *A, int lda, float 
   return info;
 }
 
-int solve_linear_system_complex_double(int n, int nrhs, double *A, int lda, double *B, int ldb) {
-  LuLock lock(LuLock::kSolve, LuLock::kComplexDouble, n, n);
+int solve_linear_system_complex_double_unlocked(int n, int nrhs, double *A, int lda, double *B, int ldb) {
   int ipiv[n];
   lapack_complex_double *a = (lapack_complex_double *)A;
   lapack_complex_double *b = (lapack_complex_double *)B;
@@ -285,34 +243,90 @@ int solve_linear_system_complex_double(int n, int nrhs, double *A, int lda, doub
   return info;
 }
 
-int inverse_matrix_float(int n, float *A, int lda) {
-  LuLock lock(LuLock::kInv, LuLock::kFloat, n, n);
+int inverse_matrix_float_unlocked(int n, float *A, int lda) {
   int ipiv[n];
-  plu_matrix_float(n, n, A, lda, ipiv);
+  plu_matrix_float_unlocked(n, n, A, lda, ipiv);
   return LAPACKE_sgetri(LAPACK_ROW_MAJOR, n, A, lda, ipiv);
 }
 
-int inverse_matrix_double(int n, double *A, int lda) {
-  LuLock lock(LuLock::kInv, LuLock::kDouble, n, n);
+int inverse_matrix_double_unlocked(int n, double *A, int lda) {
   int ipiv[n];
-  plu_matrix_double(n, n, A, lda, ipiv);
+  plu_matrix_double_unlocked(n, n, A, lda, ipiv);
   return LAPACKE_dgetri(LAPACK_ROW_MAJOR, n, A, lda, ipiv);
 }
 
-int inverse_matrix_complex_float(int n, float *A, int lda) {
-  LuLock lock(LuLock::kInv, LuLock::kComplexFloat, n, n);
+int inverse_matrix_complex_float_unlocked(int n, float *A, int lda) {
   int ipiv[n];
-  plu_matrix_complex_float(n, n, A, lda, ipiv);
+  plu_matrix_complex_float_unlocked(n, n, A, lda, ipiv);
   lapack_complex_float *a = (lapack_complex_float *)A;
   return LAPACKE_cgetri(LAPACK_ROW_MAJOR, n, a, lda, ipiv);
 }
 
-int inverse_matrix_complex_double(int n, double *A, int lda) {
-  LuLock lock(LuLock::kInv, LuLock::kComplexDouble, n, n);
+int inverse_matrix_complex_double_unlocked(int n, double *A, int lda) {
   int ipiv[n];
-  plu_matrix_complex_double(n, n, A, lda, ipiv);
+  plu_matrix_complex_double_unlocked(n, n, A, lda, ipiv);
   lapack_complex_double *a = (lapack_complex_double *)A;
   return LAPACKE_zgetri(LAPACK_ROW_MAJOR, n, a, lda, ipiv);
+}
+
+int plu_matrix_float(int m, int n, float *A, int lda, int *IPIV) {
+  LuLock lock(LuLock::kPlu, LuLock::kFloat, m, n);
+  return plu_matrix_float_unlocked(m, n, A, lda, IPIV);
+}
+
+int plu_matrix_double(int m, int n, double *A, int lda, int *IPIV) {
+  LuLock lock(LuLock::kPlu, LuLock::kDouble, m, n);
+  return plu_matrix_double_unlocked(m, n, A, lda, IPIV);
+}
+
+int plu_matrix_complex_float(int m, int n, float *A, int lda, int *IPIV) {
+  LuLock lock(LuLock::kPlu, LuLock::kComplexFloat, m, n);
+  return plu_matrix_complex_float_unlocked(m, n, A, lda, IPIV);
+}
+
+int plu_matrix_complex_double(int m, int n, double *A, int lda, int *IPIV) {
+  LuLock lock(LuLock::kPlu, LuLock::kComplexDouble, m, n);
+  return plu_matrix_complex_double_unlocked(m, n, A, lda, IPIV);
+}
+
+int solve_linear_system_float(int n, int nrhs, float *A, int lda, float *b, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kFloat, n, n);
+  return solve_linear_system_float_unlocked(n, nrhs, A, lda, b, ldb);
+}
+
+int solve_linear_system_double(int n, int nrhs, double *A, int lda, double *b, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kDouble, n, n);
+  return solve_linear_system_double_unlocked(n, nrhs, A, lda, b, ldb);
+}
+
+int solve_linear_system_complex_float(int n, int nrhs, float *A, int lda, float *B, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kComplexFloat, n, n);
+  return solve_linear_system_complex_float_unlocked(n, nrhs, A, lda, B, ldb);
+}
+
+int solve_linear_system_complex_double(int n, int nrhs, double *A, int lda, double *B, int ldb) {
+  LuLock lock(LuLock::kSolve, LuLock::kComplexDouble, n, n);
+  return solve_linear_system_complex_double_unlocked(n, nrhs, A, lda, B, ldb);
+}
+
+int inverse_matrix_float(int n, float *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kFloat, n, n);
+  return inverse_matrix_float_unlocked(n, A, lda);
+}
+
+int inverse_matrix_double(int n, double *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kDouble, n, n);
+  return inverse_matrix_double_unlocked(n, A, lda);
+}
+
+int inverse_matrix_complex_float(int n, float *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kComplexFloat, n, n);
+  return inverse_matrix_complex_float_unlocked(n, A, lda);
+}
+
+int inverse_matrix_complex_double(int n, double *A, int lda) {
+  LuLock lock(LuLock::kInv, LuLock::kComplexDouble, n, n);
+  return inverse_matrix_complex_double_unlocked(n, A, lda);
 }
 
 // Real ?geev returns a complex pair λ, conj(λ) with wi > 0 first, and its eigenvector as Re v and Im v

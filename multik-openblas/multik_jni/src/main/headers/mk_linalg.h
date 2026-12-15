@@ -116,6 +116,19 @@ class LuLock {
   bool locked_;
 };
 
-void delete_gate_depth_key();
+// For callers that already hold a LuLock, such as the JNI wrappers: a nested LuLock would wait at the gate
+// that set_num_threads closed while waiting for the outer one.
+int plu_matrix_float_unlocked(int m, int n, float *A, int lda, int *IPIV);
+int plu_matrix_double_unlocked(int m, int n, double *A, int lda, int *IPIV);
+int plu_matrix_complex_float_unlocked(int m, int n, float *A, int lda, int *IPIV);
+int plu_matrix_complex_double_unlocked(int m, int n, double *A, int lda, int *IPIV);
+int solve_linear_system_float_unlocked(int n, int nrhs, float *A, int lda, float *b, int ldb);
+int solve_linear_system_double_unlocked(int n, int nrhs, double *A, int lda, double *b, int ldb);
+int solve_linear_system_complex_float_unlocked(int n, int nrhs, float *A, int lda, float *B, int ldb);
+int solve_linear_system_complex_double_unlocked(int n, int nrhs, double *A, int lda, double *B, int ldb);
+int inverse_matrix_float_unlocked(int n, float *A, int lda);
+int inverse_matrix_double_unlocked(int n, double *A, int lda);
+int inverse_matrix_complex_float_unlocked(int n, float *A, int lda);
+int inverse_matrix_complex_double_unlocked(int n, double *A, int lda);
 #endif
 #endif //CPP_MULTIK_JNI_SRC_MAIN_HEADERS_MK_LINALG_H_

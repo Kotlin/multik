@@ -83,33 +83,30 @@ class NativeLinAlgThreadsTest : NativeTestBase() {
     fun testSetNumThreadsWaitsForRunningLuCalls() {
         val initial = NativeEngine.getNumThreads()
         NativeEngine.setNumThreads(1)
-        try {
-            val n = 2000
-            val a = DoubleArray(n * n) { if (it % (n + 1) == 0) n.toDouble() else it % 1000 / 1000.0 }
-            val start = TimeSource.Monotonic.markNow()
-            val started = AtomicBoolean(false)
-            val invReturned = AtomicLong(0)
-            val setCalled = AtomicLong(0)
-            val setReturned = AtomicLong(0)
-            runConcurrently(2) { i ->
-                if (i == 0) {
-                    started.store(true)
-                    JniLinAlg.inv(n, a, n)
-                    invReturned.store(start.elapsedNow().inWholeMicroseconds)
-                } else {
-                    while (!started.load()) {}
-                    spin(100.milliseconds)
-                    setCalled.store(start.elapsedNow().inWholeMicroseconds)
-                    NativeEngine.setNumThreads(2)
-                    setReturned.store(start.elapsedNow().inWholeMicroseconds)
-                }
+        val n = 2000
+        val a = DoubleArray(n * n) { if (it % (n + 1) == 0) n.toDouble() else it % 1000 / 1000.0 }
+        val start = TimeSource.Monotonic.markNow()
+        val started = AtomicBoolean(false)
+        val invReturned = AtomicLong(0)
+        val setCalled = AtomicLong(0)
+        val setReturned = AtomicLong(0)
+        runConcurrently(2) { i ->
+            if (i == 0) {
+                started.store(true)
+                JniLinAlg.inv(n, a, n)
+                invReturned.store(start.elapsedNow().inWholeMicroseconds)
+            } else {
+                while (!started.load()) {}
+                spin(100.milliseconds)
+                setCalled.store(start.elapsedNow().inWholeMicroseconds)
+                NativeEngine.setNumThreads(2)
+                setReturned.store(start.elapsedNow().inWholeMicroseconds)
             }
-            assertTrue(invReturned.load() > setCalled.load(), "inv finished before setNumThreads was called")
-            val early = (invReturned.load() - setReturned.load()).microseconds
-            assertTrue(early < 50.milliseconds, "setNumThreads returned $early before inv")
-        } finally {
-            NativeEngine.setNumThreads(initial)
         }
+        NativeEngine.setNumThreads(initial)
+        assertTrue(invReturned.load() > setCalled.load(), "inv finished before setNumThreads was called")
+        val early = (invReturned.load() - setReturned.load()).microseconds
+        assertTrue(early < 50.milliseconds, "setNumThreads returned $early before inv")
     }
 
     @OptIn(ExperimentalAtomicApi::class)
@@ -117,26 +114,23 @@ class NativeLinAlgThreadsTest : NativeTestBase() {
     fun testSetNumThreadsDuringConcurrentLuOps() {
         val initial = NativeEngine.getNumThreads()
         val finishedWorkers = AtomicInt(0)
-        try {
-            runConcurrently(4) { i ->
-                if (i == 0) {
-                    var threads = 1
-                    while (finishedWorkers.load() < 3) {
-                        NativeEngine.setNumThreads(threads)
-                        threads = 3 - threads
-                        spin(2.milliseconds)
-                    }
-                } else {
-                    try {
-                        checkLuOps(DataStructure(i))
-                    } finally {
-                        finishedWorkers.incrementAndFetch()
-                    }
+        runConcurrently(4) { i ->
+            if (i == 0) {
+                var threads = 1
+                while (finishedWorkers.load() < 3) {
+                    NativeEngine.setNumThreads(threads)
+                    threads = 3 - threads
+                    spin(2.milliseconds)
+                }
+            } else {
+                try {
+                    checkLuOps(DataStructure(i))
+                } finally {
+                    finishedWorkers.incrementAndFetch()
                 }
             }
-        } finally {
-            NativeEngine.setNumThreads(initial)
         }
+        NativeEngine.setNumThreads(initial)
     }
 
     private fun checkLuOps(data: DataStructure) {
