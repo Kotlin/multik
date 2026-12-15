@@ -766,3 +766,23 @@ JNIEXPORT jobject JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniL
     jobject ret = newComplexDouble(env, cd.real, cd.imag);
     return ret;
 }
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    setNumThreads
+ * Signature: (I)V
+ */
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_setNumThreads
+        (JNIEnv *env, jobject jobj, jint n) {
+    set_num_threads(n);
+}
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    getNumThreads
+ * Signature: ()I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_getNumThreads
+        (JNIEnv *env, jobject jobj) {
+    return get_num_threads();
+}

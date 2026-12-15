@@ -94,6 +94,10 @@ void matrix_dot_complex_vector_float(bool trans_a, int offsetA, float *A, int ld
 
 void matrix_dot_complex_vector_double(bool trans_a, int offsetA, double *A, int lda, int m, int n, int offsetX, double *X, int incx, double *Y);
 
+void set_num_threads(int n);
+
+int get_num_threads(void);
+
 #ifdef __cplusplus
 }
 

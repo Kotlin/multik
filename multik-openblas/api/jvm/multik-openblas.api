@@ -6,11 +6,17 @@ public final class org/jetbrains/kotlinx/multik/openblas/JvmNativeEngine : org/j
 }
 
 public class org/jetbrains/kotlinx/multik/openblas/NativeEngine : org/jetbrains/kotlinx/multik/api/Engine {
+	public static final field Companion Lorg/jetbrains/kotlinx/multik/openblas/NativeEngine$Companion;
 	public fun <init> ()V
 	public fun getLinAlg ()Lorg/jetbrains/kotlinx/multik/api/linalg/LinAlg;
 	public fun getMath ()Lorg/jetbrains/kotlinx/multik/api/math/Math;
 	protected fun getName ()Ljava/lang/String;
 	public fun getStatistics ()Lorg/jetbrains/kotlinx/multik/api/stat/Statistics;
 	public fun getType ()Lorg/jetbrains/kotlinx/multik/api/EngineType;
+}
+
+public final class org/jetbrains/kotlinx/multik/openblas/NativeEngine$Companion {
+	public final fun getNumThreads ()I
+	public final fun setNumThreads (I)V
 }
 

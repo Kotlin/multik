@@ -103,4 +103,7 @@ internal actual object JniLinAlg {
     actual external fun dotVV(n: Int, offsetX: Int, x: DoubleArray, incX: Int, offsetY: Int, y: DoubleArray, incY: Int): Double
     actual external fun dotVVC(n: Int, offsetX: Int, x: FloatArray, incX: Int, offsetY: Int, y: FloatArray, incY: Int): ComplexFloat
     actual external fun dotVVC(n: Int, offsetX: Int, x: DoubleArray, incX: Int, offsetY: Int, y: DoubleArray, incY: Int): ComplexDouble
+
+    actual external fun setNumThreads(n: Int)
+    actual external fun getNumThreads(): Int
 }

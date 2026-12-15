@@ -331,6 +331,22 @@ JNIEXPORT jlong JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLin
 JNIEXPORT jobject JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_dotVVC
         (JNIEnv *, jobject, jint, jint, jdoubleArray, jint, jint, jdoubleArray, jint);
 
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    setNumThreads
+ * Signature: (I)V
+ */
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_setNumThreads
+        (JNIEnv *, jobject, jint);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    getNumThreads
+ * Signature: ()I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_getNumThreads
+        (JNIEnv *, jobject);
+
 #ifdef __cplusplus
 }
 #endif

@@ -47,6 +47,19 @@ LuLock::~LuLock() {
   if (locked_) pthread_mutex_unlock(&lu_mutex);
 }
 
+static pthread_mutex_t num_threads_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+// Concurrent openblas_set_num_threads calls can corrupt the OpenBLAS thread pool.
+void set_num_threads(int n) {
+  pthread_mutex_lock(&num_threads_mutex);
+  openblas_set_num_threads(n);
+  pthread_mutex_unlock(&num_threads_mutex);
+}
+
+int get_num_threads() {
+  return openblas_get_num_threads();
+}
+
 float vector_dot_float(int n, int offsetX, float *X, int incx, int offsetY, float *Y, int incy) {
   return cblas_sdot(n, X + offsetX, incx, Y + offsetY, incy);
 }
