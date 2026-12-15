@@ -75,6 +75,7 @@ kotlin {
                     extraOpts("-Xccall-mode", "indirect")
 
                     extraOpts("-Xsource-compiler-option", "-std=c++14")
+                    extraOpts("-Xsource-compiler-option", "-O3")
                     extraOpts("-Xsource-compiler-option", "-I$headersDir")
                     extraOpts("-Xsource-compiler-option", "-I$openblasIncludeDir")
                     if (konanTarget.family == LINUX) {
