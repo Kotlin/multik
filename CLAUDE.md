@@ -13,7 +13,7 @@ Base PRs against `develop`.
 |---|---|---|
 | `multik-core` | ndarray types, the `mk` entry point, `Math`/`LinAlg`/`Statistics` interfaces | all; CSV/NPY IO is JVM/Android-only |
 | `multik-kotlin` | `KEEngine`, pure Kotlin | all |
-| `multik-openblas` | `NativeEngine`, OpenBLAS via C++/JNI (`multik_jni/`) | JVM, Android (arm64-v8a) and desktop Native — no iOS/JS/WASM |
+| `multik-openblas` | `NativeEngine`, OpenBLAS via C++/JNI (`multik_jni/`) | JVM, Android (arm64-v8a, armeabi-v7a, x86_64) and desktop Native — no iOS/JS/WASM |
 | `multik-default` | `DefaultEngine`: `NativeEngine` where its library loads, else `KEEngine` | all |
 
 Put new APIs in the broadest source set that supports them (`commonMain` first). Code for any JVM goes
@@ -33,8 +33,9 @@ Android artifacts are AARs with minSdk 28.
 `:multik-openblas:jvmTest` needs the native library built by `build_cmake`; those tests extend
 `NativeTestBase`, which loads it in `@BeforeTest`.
 
-The Android library (`libmultik_jni-androidArm64.so`) is built only by `.github/workflows/build-native.yml`
-with the NDK. `multik-openblas` packs it into the AAR from `build/libs`, like the desktop libraries in the JVM jar.
+The Android libraries (`libmultik_jni-android{Arm64,Arm32,X64}.so`) are built only by
+`.github/workflows/build-native.yml` with the NDK. `multik-openblas` packs them into the AAR from `build/libs` as
+`jni/<abi>/libmultik_jni.so`, like the desktop libraries in the JVM jar.
 
 Name test functions `testXxx` — no backticks, unlike common Kotlin style.
 

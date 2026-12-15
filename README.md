@@ -112,8 +112,8 @@ Import stable `multik` version into notebook:
 > - On Linux distributions with **glibc** older than 2.31, `multik-openblas` doesn't work.
 > - `multik-openblas` for desktop native targets (_linuxX64_, _mingwX64_, _macosArm64_) is experimental and
 > unstable.
-> - On Android, Multik requires **minSdk 28**, and `multik-openblas` only supports **arm64-v8a** processors;
-> `multik-default` uses the Kotlin engine on other ABIs.
+> - On Android, Multik requires **minSdk 28**, and `multik-openblas` supports the **arm64-v8a**, **armeabi-v7a**,
+> and **x86_64** ABIs.
 
 ## Quickstart
 
