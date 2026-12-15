@@ -12,7 +12,7 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
 }
 
-val minSupportedKotlin = KotlinVersion.KOTLIN_2_2
+val minSupportedKotlin = KotlinVersion.KOTLIN_2_3
 
 kotlin {
     explicitApi = ExplicitApiMode.Strict
