@@ -106,8 +106,8 @@ val eigenvalues = mk.linalg.eigVals(a)
   where all eigenvalues are real. Access the real part with `.re` and imaginary part with `.im`.
 * The input matrix must be **square** and free of `NaN`; otherwise both functions throw `IllegalArgumentException`.
 * Eigenvalues come in **no particular order**, and the order may differ between engines — sort them before comparing.
-* The pure Kotlin engine implements only `eigVals`. `eig` needs the OpenBLAS engine, which the default engine
-  uses on JVM, Android, and desktop Native.
+* The pure Kotlin engine implements only `eigVals`; its `eig` throws `UnsupportedOperationException`. `eig` needs
+  the OpenBLAS engine, which the default engine uses on JVM, Android, and desktop Native.
 
 <seealso style="cards">
 <category ref="api-docs">

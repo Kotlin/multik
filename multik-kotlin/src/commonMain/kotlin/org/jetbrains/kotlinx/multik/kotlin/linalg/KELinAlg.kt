@@ -29,20 +29,4 @@ internal object KELinAlg : LinAlg {
         }
         return result as NDArray<T, D2>
     }
-
-//    override fun <T : Number> norm(mat: MultiArray<T, D2>, p: Int): Double {
-//        require(p > 0) { "Power $p must be positive" }
-//
-//        return when (mat.dtype) {
-//            DataType.DoubleDataType -> {
-//                norm(mat.data.getDoubleArray(), mat.offset, mat.strides, mat.shape[0], mat.shape[1], p, mat.consistent)
-//            }
-//            DataType.FloatDataType -> {
-//                norm(mat.data.getFloatArray(), mat.offset, mat.strides, mat.shape[0], mat.shape[1], p, mat.consistent)
-//            }
-//            else -> {
-//                norm(mat.data, mat.offset, mat.strides, mat.shape[0], mat.shape[1], p, mat.consistent)
-//            }
-//        }
-//    }
 }
