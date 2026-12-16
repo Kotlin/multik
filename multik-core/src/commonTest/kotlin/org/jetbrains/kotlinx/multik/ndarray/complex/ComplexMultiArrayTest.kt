@@ -3,6 +3,10 @@ package org.jetbrains.kotlinx.multik.ndarray.complex
 import org.jetbrains.kotlinx.multik.api.d2arrayIndices
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
+import org.jetbrains.kotlinx.multik.ndarray.data.get
+import org.jetbrains.kotlinx.multik.ndarray.operations.sum
+import kotlin.math.pow
+import kotlin.math.ulp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -97,5 +101,68 @@ class ComplexMultiArrayTest {
 
         assertEquals(complex.shape, conj.shape)
         assertTrue(conj.isEmpty())
+    }
+
+    @Test
+    fun testSumOfComplexFloatArray() {
+        val complex = mk.d2arrayIndices(3, 4) { i, j -> ComplexFloat(i + j, i - j) }
+
+        assertEquals(ComplexFloat(30f, -6f), complex.sum())
+        assertEquals(ComplexFloat(21f, -3f), complex[1..2, 1..3].sum())
+        assertEquals(ComplexFloat.zero, mk.ndarray(emptyList<ComplexFloat>()).sum())
+    }
+
+    @Test
+    fun testSumOfComplexDoubleArray() {
+        val complex = mk.d2arrayIndices(3, 4) { i, j -> ComplexDouble(i + j, i - j) }
+
+        assertEquals(ComplexDouble(30.0, -6.0), complex.sum())
+        assertEquals(ComplexDouble(21.0, -3.0), complex[1..2, 1..3].sum())
+        assertEquals(ComplexDouble.zero, mk.ndarray(emptyList<ComplexDouble>()).sum())
+    }
+
+    @Test
+    fun testSumOfComplexArrayIsCompensated() {
+        val floats = mk.ndarray(mk[ComplexFloat(16777216f, -16777216f), ComplexFloat(1f, -1f), ComplexFloat(1f, -1f)])
+        assertEquals(ComplexFloat(16777218f, -16777218f), floats.sum())
+
+        val doubles = mk.ndarray(
+            mk[ComplexDouble(9007199254740992.0, -9007199254740992.0), ComplexDouble(1.0, -1.0), ComplexDouble(1.0, -1.0)]
+        )
+        assertEquals(ComplexDouble(9007199254740994.0, -9007199254740994.0), doubles.sum())
+    }
+
+    @Test
+    fun testSumOfComplexArrayWithInfinityOrOverflow() {
+        val floats = mk.ndarray(
+            mk[ComplexFloat(Float.POSITIVE_INFINITY, Float.MAX_VALUE), ComplexFloat(1f, Float.MAX_VALUE), ComplexFloat(1f, 0f)]
+        )
+        assertEquals(ComplexFloat(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY), floats.sum())
+
+        val doubles = mk.ndarray(
+            mk[ComplexDouble(Double.POSITIVE_INFINITY, Double.MAX_VALUE), ComplexDouble(1.0, Double.MAX_VALUE), ComplexDouble(1.0, 0.0)]
+        )
+        assertEquals(ComplexDouble(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY), doubles.sum())
+    }
+
+    @Test
+    fun testSumOfComplexArrayNearMaxValue() {
+        val f = Float.MAX_VALUE
+        val fUlp = 2f.pow(104)
+        val floats = mk.ndarray(mk[ComplexFloat(-1.5f * fUlp, 0f), ComplexFloat(f, 0f), ComplexFloat(0f, 0f)])
+        assertEquals(ComplexFloat(f - fUlp, 0f), floats.sum())
+        val floatsCancelling = mk.ndarray(mk[ComplexFloat(0f, -(f - fUlp)), ComplexFloat(0f, 0.5f * fUlp), ComplexFloat(0f, f)])
+        assertEquals(ComplexFloat(0f, 1.5f * fUlp), floatsCancelling.sum())
+        val floatsOverflowing = mk.ndarray(mk[ComplexFloat(-1.5f * fUlp, f), ComplexFloat(f, f), ComplexFloat(1.5f * fUlp, -f)])
+        assertEquals(ComplexFloat(f, f), floatsOverflowing.sum())
+
+        val d = Double.MAX_VALUE
+        val dUlp = d.ulp
+        val doubles = mk.ndarray(mk[ComplexDouble(-1.5 * dUlp, 0.0), ComplexDouble(d, 0.0), ComplexDouble(0.0, 0.0)])
+        assertEquals(ComplexDouble(d - dUlp, 0.0), doubles.sum())
+        val doublesCancelling = mk.ndarray(mk[ComplexDouble(0.0, -(d - dUlp)), ComplexDouble(0.0, 0.5 * dUlp), ComplexDouble(0.0, d)])
+        assertEquals(ComplexDouble(0.0, 1.5 * dUlp), doublesCancelling.sum())
+        val doublesOverflowing = mk.ndarray(mk[ComplexDouble(-1.5 * dUlp, d), ComplexDouble(d, d), ComplexDouble(1.5 * dUlp, -d)])
+        assertEquals(ComplexDouble(d, d), doublesOverflowing.sum())
     }
 }
