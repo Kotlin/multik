@@ -11,7 +11,13 @@ import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
 import org.jetbrains.kotlinx.multik.ndarray.operations.CopyStrategy
 import org.jetbrains.kotlinx.multik.ndarray.operations.toType
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
+
+// 2⁶⁴ and 2⁵¹². A number between the reciprocal of one of them and it is in the middle of the range of its type:
+// its own reciprocal is far from overflow and underflow.
+private const val FLOAT_MIDDLE = 1.8446744E19f
+private const val DOUBLE_MIDDLE = 1.3407807929942597E154
 
 /** Returns P, L and U of [mat] = P·L·U, computed in [dtype]. */
 internal fun <T, O : Any> plu(mat: MultiArray<T, D2>, dtype: DataType): Triple<D2Array<O>, D2Array<O>, D2Array<O>> {
@@ -151,7 +157,11 @@ internal fun luComplexInPlace(re: Array<FloatArray>, im: Array<FloatArray>, cols
         re[k] = topRe
         im[k] = topIm
         if (max == 0f) continue
-        reciprocal(topRe[k], topIm[k], inverse)
+        val scale = splitReciprocal(topRe[k], topIm[k], inverse)
+        if (scale != 1f) for (i in k + 1 until re.size) {
+            re[i][k] *= scale
+            im[i][k] *= scale
+        }
         val (inverseRe, inverseIm) = inverse
         for (i in k + 1 until re.size) {
             val rowRe = re[i]
@@ -188,7 +198,11 @@ internal fun luComplexInPlace(re: Array<DoubleArray>, im: Array<DoubleArray>, co
         re[k] = topRe
         im[k] = topIm
         if (max == 0.0) continue
-        reciprocal(topRe[k], topIm[k], inverse)
+        val scale = splitReciprocal(topRe[k], topIm[k], inverse)
+        if (scale != 1.0) for (i in k + 1 until re.size) {
+            re[i][k] *= scale
+            im[i][k] *= scale
+        }
         val (inverseRe, inverseIm) = inverse
         for (i in k + 1 until re.size) {
             val rowRe = re[i]
@@ -203,8 +217,37 @@ internal fun luComplexInPlace(re: Array<DoubleArray>, im: Array<DoubleArray>, co
     return pivots
 }
 
+/**
+ * Writes the real and the imaginary part of w to [result] and returns the real s, where 1 / ([re] + i·[im]) = s·w.
+ * To divide by [re] + i·[im], multiply by s and then by w. s is one for a number in the middle of the range. The
+ * reciprocal of a smaller or a larger one may overflow or be subnormal, so there s is a power of two that brings w
+ * to the middle.
+ */
+internal fun splitReciprocal(re: Float, im: Float, result: FloatArray): Float {
+    val largest = max(abs(re), abs(im))
+    if (largest >= 1 / FLOAT_MIDDLE && largest <= FLOAT_MIDDLE) {
+        reciprocal(re, im, result)
+        return 1f
+    }
+    val scale = if (largest > FLOAT_MIDDLE) 1 / FLOAT_MIDDLE else FLOAT_MIDDLE
+    reciprocal(re * scale, im * scale, result)
+    return scale
+}
+
+/** @see splitReciprocal */
+internal fun splitReciprocal(re: Double, im: Double, result: DoubleArray): Double {
+    val largest = max(abs(re), abs(im))
+    if (largest >= 1 / DOUBLE_MIDDLE && largest <= DOUBLE_MIDDLE) {
+        reciprocal(re, im, result)
+        return 1.0
+    }
+    val scale = if (largest > DOUBLE_MIDDLE) 1 / DOUBLE_MIDDLE else DOUBLE_MIDDLE
+    reciprocal(re * scale, im * scale, result)
+    return scale
+}
+
 /** Writes the real and the imaginary part of 1 / ([re] + i·[im]) to [result]. */
-internal fun reciprocal(re: Float, im: Float, result: FloatArray) {
+private fun reciprocal(re: Float, im: Float, result: FloatArray) {
     val scale = abs(re) + abs(im)
     val x = re / scale
     val y = im / scale
@@ -214,7 +257,7 @@ internal fun reciprocal(re: Float, im: Float, result: FloatArray) {
 }
 
 /** @see reciprocal */
-internal fun reciprocal(re: Double, im: Double, result: DoubleArray) {
+private fun reciprocal(re: Double, im: Double, result: DoubleArray) {
     val scale = abs(re) + abs(im)
     val x = re / scale
     val y = im / scale

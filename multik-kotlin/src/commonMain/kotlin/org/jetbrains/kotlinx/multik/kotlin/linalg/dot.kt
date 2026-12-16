@@ -134,7 +134,8 @@ private fun ShortArray.toIntArray(): IntArray = IntArray(size) { this[it].toInt(
  * matMul adds a·b to the zero c for the row-major matrices a (n×m), b (m×p) and c (n×p).
  *
  * A row of c is the sum of the rows of b times the elements of a row of a. It is accumulated over two rows of b at
- * once, in arrays of their own, see `toRows`; short rows are not worth the copying.
+ * once, in arrays of their own, see `toRows`; short rows are not worth the copying. The floating-point types still
+ * add the two products one after the other: their sum may overflow where the sum in order does not.
  */
 
 private fun matMul(a: IntArray, b: IntArray, c: IntArray, n: Int, m: Int, p: Int) {
@@ -210,7 +211,7 @@ private fun matMul(a: FloatArray, b: FloatArray, c: FloatArray, n: Int, m: Int, 
             val y = a[i * m + k + 1]
             val u = rows[k]
             val v = rows[k + 1]
-            for (j in 0 until p) sum[j] += x * u[j] + y * v[j]
+            for (j in 0 until p) sum[j] = sum[j] + x * u[j] + y * v[j]
         }
         if (m % 2 == 1) {
             val x = a[i * m + m - 1]
@@ -238,7 +239,7 @@ private fun matMul(a: DoubleArray, b: DoubleArray, c: DoubleArray, n: Int, m: In
             val y = a[i * m + k + 1]
             val u = rows[k]
             val v = rows[k + 1]
-            for (j in 0 until p) sum[j] += x * u[j] + y * v[j]
+            for (j in 0 until p) sum[j] = sum[j] + x * u[j] + y * v[j]
         }
         if (m % 2 == 1) {
             val x = a[i * m + m - 1]
@@ -292,7 +293,7 @@ private fun matMulComplex(a: DoubleArray, b: DoubleArray, c: DoubleArray, n: Int
  *
  * Adjacent elements have a loop of their own. For the integer types the JVM vectorizes it, so short vectors stay
  * out of it, see SHORT_ROW. The floating-point types add up four sums at once there, as an addition waits for the
- * previous one.
+ * previous one, and add in order once more if that has left the range: four sums may overflow where one does not.
  */
 
 private fun dot(a: ByteArray, aOffset: Int, aStride: Int, b: ByteArray, bOffset: Int, bStride: Int, n: Int): Int {
@@ -354,7 +355,11 @@ private fun dot(a: FloatArray, aOffset: Int, aStride: Int, b: FloatArray, bOffse
         s0 += a[aOffset + k * aStride] * b[bOffset + k * bStride]
         k++
     }
-    return (s0 + s1) + (s2 + s3)
+    val sum = (s0 + s1) + (s2 + s3)
+    if (sum.isFinite()) return sum
+    var inOrder = 0f
+    for (i in 0 until n) inOrder += a[aOffset + i * aStride] * b[bOffset + i * bStride]
+    return inOrder
 }
 
 private fun dot(
@@ -378,7 +383,11 @@ private fun dot(
         s0 += a[aOffset + k * aStride] * b[bOffset + k * bStride]
         k++
     }
-    return (s0 + s1) + (s2 + s3)
+    val sum = (s0 + s1) + (s2 + s3)
+    if (sum.isFinite()) return sum
+    var inOrder = 0.0
+    for (i in 0 until n) inOrder += a[aOffset + i * aStride] * b[bOffset + i * bStride]
+    return inOrder
 }
 
 // The same, not conjugated, for complex elements; the product goes to element `at` of `result`.

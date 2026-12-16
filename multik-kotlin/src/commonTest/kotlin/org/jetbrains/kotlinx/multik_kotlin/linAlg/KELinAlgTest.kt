@@ -116,6 +116,21 @@ class KELinAlgTest {
         }
     }
 
+    @Test
+    fun testDotOfElementsNearOverflowAddsInOrder() {
+        for (dtype in floatingTypes) {
+            val large = if (dtype.isSinglePrecision) 3e38 else 1.7e308
+            val x = vectorOf<Any>(dtype, 4) { ComplexDouble(listOf(-large, 0.0, large, large)[it]) }
+            val y = vectorOf<Any>(dtype, 4) { ComplexDouble.one }
+            val a = matrixOf<Any>(dtype, 1, 4) { _, j -> complex(x[j]) }
+            val b = matrixOf<Any>(dtype, 4, 12) { _, _ -> ComplexDouble.one }
+
+            assertSameRows(a.rows() * b.rows(), dotMM(a, b).rows(), "$dtype: matrix dot matrix")
+            assertSameRows(a.rows() * y.column(), dotMV(a, y).column(), "$dtype: matrix dot vector")
+            assertSameRows(x.row() * y.column(), listOf(listOf(complex(dotVV(x, y)))), "$dtype: vector dot vector")
+        }
+    }
+
     // --- norm ---
 
     @Test
@@ -285,6 +300,22 @@ class KELinAlgTest {
         assertClose(x, complexDouble.row(), 1e-12, "ComplexDouble")
         val complexFloat = KELinAlgEx.solveC(a.toType<ComplexFloat>(), b.toType<ComplexFloat>())
         assertClose(x, complexFloat.row(), 1e-5, "ComplexFloat")
+    }
+
+    @Test
+    fun testSolveOfMatrixWithElementsNearOverflowOrUnderflow() {
+        val ones = listOf(List(2) { ComplexDouble.one })
+        for (dtype in floatingTypes) {
+            val scales =
+                if (dtype.isSinglePrecision) listOf(7.5e37f, 2e-40f).map { it.toDouble() } else listOf(4e307, 1e-310)
+            for (scale in scales) {
+                val a = matrixOf<Any>(dtype, 2, 2) { i, j ->
+                    (if (i == j) ComplexDouble(3.0, 2.0 - 4 * i) else ComplexDouble.one) * scale
+                }
+                val b = vectorOf<Any>(dtype, 2) { ComplexDouble(4.0, 2.0 - 4 * it) * scale }
+                assertClose(ones, solve(a, b).row(), tolerance(dtype), "$dtype scaled by $scale")
+            }
+        }
     }
 
     @Test

@@ -131,7 +131,11 @@ private fun solveComplexInPlace(a: FloatArray, n: Int, b: FloatArray, columns: I
     for (k in n - 1 downTo 0) {
         val rowRe = re[k]
         val rowIm = im[k]
-        reciprocal(rowRe[k], rowIm[k], inverse)
+        val scale = splitReciprocal(rowRe[k], rowIm[k], inverse)
+        if (scale != 1f) for (j in n until width) {
+            rowRe[j] *= scale
+            rowIm[j] *= scale
+        }
         val (inverseRe, inverseIm) = inverse
         for (j in n until width) {
             val x = rowRe[j]
@@ -160,7 +164,11 @@ private fun solveComplexInPlace(a: DoubleArray, n: Int, b: DoubleArray, columns:
     for (k in n - 1 downTo 0) {
         val rowRe = re[k]
         val rowIm = im[k]
-        reciprocal(rowRe[k], rowIm[k], inverse)
+        val scale = splitReciprocal(rowRe[k], rowIm[k], inverse)
+        if (scale != 1.0) for (j in n until width) {
+            rowRe[j] *= scale
+            rowIm[j] *= scale
+        }
         val (inverseRe, inverseIm) = inverse
         for (j in n until width) {
             val x = rowRe[j]
