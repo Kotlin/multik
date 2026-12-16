@@ -153,6 +153,8 @@ class ComplexMultiArrayTest {
         assertEquals(ComplexFloat(f - fUlp, 0f), floats.sum())
         val floatsCancelling = mk.ndarray(mk[ComplexFloat(0f, -(f - fUlp)), ComplexFloat(0f, 0.5f * fUlp), ComplexFloat(0f, f)])
         assertEquals(ComplexFloat(0f, 1.5f * fUlp), floatsCancelling.sum())
+        val floatsOverflowing = mk.ndarray(mk[ComplexFloat(-1.5f * fUlp, f), ComplexFloat(f, f), ComplexFloat(1.5f * fUlp, -f)])
+        assertEquals(ComplexFloat(f, f), floatsOverflowing.sum())
 
         val d = Double.MAX_VALUE
         val dUlp = d.ulp
@@ -160,5 +162,7 @@ class ComplexMultiArrayTest {
         assertEquals(ComplexDouble(d - dUlp, 0.0), doubles.sum())
         val doublesCancelling = mk.ndarray(mk[ComplexDouble(0.0, -(d - dUlp)), ComplexDouble(0.0, 0.5 * dUlp), ComplexDouble(0.0, d)])
         assertEquals(ComplexDouble(0.0, 1.5 * dUlp), doublesCancelling.sum())
+        val doublesOverflowing = mk.ndarray(mk[ComplexDouble(-1.5 * dUlp, d), ComplexDouble(d, d), ComplexDouble(1.5 * dUlp, -d)])
+        assertEquals(ComplexDouble(d, d), doublesOverflowing.sum())
     }
 }

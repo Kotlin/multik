@@ -2001,32 +2001,60 @@ internal inline fun <reified T : Any> inferDataType(elements: List<T>): DataType
         ?: elements.firstOrNull()?.let { DataType.of(it) }
         ?: DataType.ofKClass(T::class)
 
-/** Neumaier summation of [Float] values; [value] is the sum so far. */
+/**
+ * Neumaier summation of [Float] values; [value] is the sum so far.
+ *
+ * When a partial sum overflows, the state is halved and later values are scaled by [scale],
+ * so the result overflows only if the sum itself does.
+ */
 private class CompensatedFloatSum {
     private var sum = 0f
     private var compensation = 0f
+    private var scale = 1f
 
     val value: Float
-        get() = if (compensation.isFinite()) sum + compensation else sum
+        get() = (if (compensation.isFinite()) sum + compensation else sum) / scale
 
     operator fun plusAssign(x: Float) {
-        val t = sum + x
-        compensation += if (abs(sum) >= abs(x)) sum - t + x else x - t + sum
+        var y = x * scale
+        var t = sum + y
+        if (t.isInfinite() && sum.isFinite() && y.isFinite()) {
+            sum /= 2
+            compensation /= 2
+            scale /= 2
+            y = x * scale
+            t = sum + y
+        }
+        compensation += if (abs(sum) >= abs(y)) sum - t + y else y - t + sum
         sum = t
     }
 }
 
-/** Neumaier summation of [Double] values; [value] is the sum so far. */
+/**
+ * Neumaier summation of [Double] values; [value] is the sum so far.
+ *
+ * When a partial sum overflows, the state is halved and later values are scaled by [scale],
+ * so the result overflows only if the sum itself does.
+ */
 private class CompensatedDoubleSum {
     private var sum = 0.0
     private var compensation = 0.0
+    private var scale = 1.0
 
     val value: Double
-        get() = if (compensation.isFinite()) sum + compensation else sum
+        get() = (if (compensation.isFinite()) sum + compensation else sum) / scale
 
     operator fun plusAssign(x: Double) {
-        val t = sum + x
-        compensation += if (abs(sum) >= abs(x)) sum - t + x else x - t + sum
+        var y = x * scale
+        var t = sum + y
+        if (t.isInfinite() && sum.isFinite() && y.isFinite()) {
+            sum /= 2
+            compensation /= 2
+            scale /= 2
+            y = x * scale
+            t = sum + y
+        }
+        compensation += if (abs(sum) >= abs(y)) sum - t + y else y - t + sum
         sum = t
     }
 }
