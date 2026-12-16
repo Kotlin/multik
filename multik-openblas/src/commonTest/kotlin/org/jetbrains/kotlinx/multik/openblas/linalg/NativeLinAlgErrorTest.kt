@@ -52,5 +52,6 @@ class NativeLinAlgErrorTest : NativeTestBase() {
         assertFailsWith<IllegalArgumentException> {
             NativeLinAlgEx.solve(mk.ndarray(mk[mk[1.0, 2.0, 3.0], mk[4.0, 5.0, 6.0]]), b)
         }
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.dotVV(b, mk.ndarray(mk[1.0, 2.0])) }
     }
 }

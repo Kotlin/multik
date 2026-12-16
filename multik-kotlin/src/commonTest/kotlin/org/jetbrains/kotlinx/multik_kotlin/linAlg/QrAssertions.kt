@@ -1,11 +1,8 @@
 package org.jetbrains.kotlinx.multik_kotlin.linAlg
 
-import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
-import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 import org.jetbrains.kotlinx.multik.ndarray.data.D2
 import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
 import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
-import org.jetbrains.kotlinx.multik.ndarray.data.get
 import kotlin.math.min
 import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
@@ -25,48 +22,25 @@ internal fun <T> assertReducedQr(
 
 /**
  * The reduced QR of an m×n matrix A, k = min(m, n): Q is m×k with orthonormal columns,
- * R is k×n with exact zeros below the diagonal, and QR = A. Products are computed here, not by an engine.
+ * R is k×n with exact zeros below the diagonal, and QR = A. The elements of A are of the order of [scale].
  */
-private fun assertReducedQr(
-    case: String, a: MultiArray<*, D2>, q: MultiArray<*, D2>, r: MultiArray<*, D2>, tolerance: Double
+internal fun assertReducedQr(
+    case: String, a: MultiArray<*, D2>, q: MultiArray<*, D2>, r: MultiArray<*, D2>, tolerance: Double,
+    scale: Double = 1.0
 ) {
     val (m, n) = a.shape
     val k = min(m, n)
     assertContentEquals(intArrayOf(m, k), q.shape, "$case: shape of Q")
     assertContentEquals(intArrayOf(k, n), r.shape, "$case: shape of R")
 
-    val qe = q.elements()
-    val re = r.elements()
+    val qRows = q.rows()
+    val rRows = r.rows()
     for (i in 0 until k) for (j in 0 until i) {
-        assertTrue(re[i][j].re == 0.0 && re[i][j].im == 0.0, "$case: R[$i, $j] = ${re[i][j]} is below the diagonal")
+        val x = rRows[i][j]
+        assertTrue(x.re == 0.0 && x.im == 0.0, "$case: R[$i, $j] = $x is below the diagonal")
     }
-    val error = maxDifference(product(qe, re), a.elements())
+    val error = maxDifference(qRows * (rRows / scale), a.rows() / scale)
     assertTrue(error <= tolerance, "$case: max |QR - A| = $error")
-    val orthogonality = maxDifference(product(conjugateTranspose(qe), qe), identity(k))
+    val orthogonality = maxDifference(qRows.conjugateTranspose() * qRows, identityRows(k))
     assertTrue(orthogonality <= tolerance, "$case: max |Q^H Q - I| = $orthogonality")
 }
-
-private fun MultiArray<*, D2>.elements(): List<List<ComplexDouble>> = List(shape[0]) { i ->
-    List(shape[1]) { j ->
-        when (val x = this[i, j]) {
-            is ComplexDouble -> x
-            is ComplexFloat -> ComplexDouble(x.re.toDouble(), x.im.toDouble())
-            is Number -> ComplexDouble(x.toDouble(), 0.0)
-            else -> error("Unexpected element $x")
-        }
-    }
-}
-
-private fun product(a: List<List<ComplexDouble>>, b: List<List<ComplexDouble>>): List<List<ComplexDouble>> =
-    List(a.size) { i ->
-        List(b[0].size) { j -> b.indices.fold(ComplexDouble.zero) { acc, l -> acc + a[i][l] * b[l][j] } }
-    }
-
-private fun conjugateTranspose(a: List<List<ComplexDouble>>): List<List<ComplexDouble>> =
-    List(a[0].size) { j -> List(a.size) { i -> a[i][j].conjugate() } }
-
-private fun identity(n: Int): List<List<ComplexDouble>> =
-    List(n) { i -> List(n) { j -> if (i == j) ComplexDouble.one else ComplexDouble.zero } }
-
-private fun maxDifference(a: List<List<ComplexDouble>>, b: List<List<ComplexDouble>>): Double =
-    a.indices.maxOf { i -> a[i].indices.maxOf { j -> (a[i][j] - b[i][j]).abs() } }

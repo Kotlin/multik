@@ -222,8 +222,8 @@ fun main() {
   of the LU factorization is exactly zero; a nearly singular matrix returns an inaccurate inverse without an error.
 * `pow` only accepts non-negative integer exponents.
 * SVD is experimental (`@ExperimentalMultikApi`) — use `@OptIn(ExperimentalMultikApi::class)`.
-* The pure Kotlin engine does not implement `svd`. It needs the OpenBLAS engine, which the default engine
-  uses on JVM, Android, and desktop Native.
+* The pure Kotlin engine does not implement `svd` and throws `UnsupportedOperationException`. It needs the
+  OpenBLAS engine, which the default engine uses on JVM, Android, and desktop Native.
 
 <seealso style="cards">
 <category ref="api-docs">

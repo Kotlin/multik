@@ -1,369 +1,224 @@
-@file:Suppress("DuplicatedCode")
-
 package org.jetbrains.kotlinx.multik.kotlin.linalg
 
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
-import org.jetbrains.kotlinx.multik.ndarray.data.D1Array
 import org.jetbrains.kotlinx.multik.ndarray.data.D2
 import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
-import org.jetbrains.kotlinx.multik.ndarray.data.get
-import org.jetbrains.kotlinx.multik.ndarray.data.set
+import org.jetbrains.kotlinx.multik.ndarray.operations.CopyStrategy
+import org.jetbrains.kotlinx.multik.ndarray.operations.toType
 import kotlin.math.abs
 import kotlin.math.min
 
-// TODO
-internal fun <T> pluCompressed(mat: MultiArray<T, D2>): Triple<D1Array<Int>, D2Array<T>, D2Array<T>> {
-    val (n, m) = mat.shape
-    val nm = min(n, m)
-
-    val perm = mk.zeros<Int>(nm)
-    val L = mk.zeros<T, D2>(intArrayOf(n, nm), mat.dtype)
-    val U = mk.zeros<T, D2>(intArrayOf(nm, m), mat.dtype)
-
-    when(mat.dtype) {
-        DataType.DoubleDataType -> {
-            pluDecompositionInplace(mat as D2Array<Double>, perm)
-            fillLowerMatrix(L as D2Array<Double>, mat, 1.0)
-        }
-        DataType.FloatDataType -> {
-            pluDecompositionInplaceF(mat as D2Array<Float>, perm)
-            fillLowerMatrix(L as D2Array<Float>, mat, 1f)
-        }
-        DataType.ComplexDoubleDataType -> {
-            pluDecompositionInplaceComplexDouble(mat as D2Array<ComplexDouble>, perm)
-            fillLowerMatrix(L as D2Array<ComplexDouble>, mat, ComplexDouble.one)
-        }
-        DataType.ComplexFloatDataType -> {
-            pluDecompositionInplaceComplexFloat(mat as D2Array<ComplexFloat>, perm)
-            fillLowerMatrix(L as D2Array<ComplexFloat>, mat, ComplexFloat.one)
-        }
-        else -> throw UnsupportedOperationException("PLU decomposition is not supported for ${mat.dtype.name}.")
+/** Returns P, L and U of [mat] = P·L·U, computed in [dtype]. */
+internal fun <T, O : Any> plu(mat: MultiArray<T, D2>, dtype: DataType): Triple<D2Array<O>, D2Array<O>, D2Array<O>> {
+    val (rows, cols) = mat.shape
+    val k = min(rows, cols)
+    val lu = mat.toType<T, O, D2>(dtype, CopyStrategy.MEANINGFUL).data
+    val pivots = when (dtype) {
+        DataType.FloatDataType -> luInPlace(lu.getFloatArray(), rows, cols)
+        DataType.DoubleDataType -> luInPlace(lu.getDoubleArray(), rows, cols)
+        DataType.ComplexFloatDataType -> luComplexInPlace(lu.getFloatArray(), rows, cols)
+        DataType.ComplexDoubleDataType -> luComplexInPlace(lu.getDoubleArray(), rows, cols)
+        else -> throw UnsupportedOperationException("`plu` is not supported for ${dtype.name}.")
     }
+    val sourceRows = IntArray(rows) { it }
+    for (i in pivots.indices) sourceRows[i] = sourceRows[pivots[i]].also { sourceRows[pivots[i]] = sourceRows[i] }
 
-    // todo fillUpperMatrix
-    for (i in 0 until U.shape[0]) {
-        for (j in i until U.shape[1]) {
-            U[i, j] = mat[i, j]
+    @Suppress("UNCHECKED_CAST")
+    val one = when (dtype) {
+        DataType.FloatDataType -> 1f
+        DataType.DoubleDataType -> 1.0
+        DataType.ComplexFloatDataType -> ComplexFloat.one
+        else -> ComplexDouble.one
+    } as O
+    val p = mk.zeros<O, D2>(intArrayOf(rows, rows), dtype)
+    val l = mk.zeros<O, D2>(intArrayOf(rows, k), dtype)
+    val u = mk.zeros<O, D2>(intArrayOf(k, cols), dtype)
+    for (i in 0 until rows) {
+        val row = i * cols
+        p.data[sourceRows[i] * rows + i] = one
+        lu.copyInto(l.data, i * k, row, row + min(i, k))
+        if (i < k) {
+            l.data[i * k + i] = one
+            lu.copyInto(u.data, row + i, row + i, row + cols)
         }
     }
-
-    return Triple(perm, L, U)
+    return Triple(p, l, u)
 }
 
-// TODO eye
-// TODO fillLowerUpperMatrix
-private fun <T> fillLowerMatrix(L: D2Array<T>, a: D2Array<T>, one: T) {
-    for (i in 0 until L.shape[0]) {
-        for (j in 0..i) {
-            L[i, j] = when {
-                j >= L.shape[1] -> break
-                i == j -> one
-                else -> a[i, j]
-            }
-        }
+private fun luInPlace(a: FloatArray, rows: Int, cols: Int): IntArray {
+    val split = a.toRows(rows, cols)
+    return luInPlace(split, cols).also { split.joinInto(a, 0, cols) }
+}
+
+private fun luInPlace(a: DoubleArray, rows: Int, cols: Int): IntArray {
+    val split = a.toRows(rows, cols)
+    return luInPlace(split, cols).also { split.joinInto(a, 0, cols) }
+}
+
+private fun luComplexInPlace(a: FloatArray, rows: Int, cols: Int): IntArray {
+    val re = a.toRows(rows, cols, 0)
+    val im = a.toRows(rows, cols, 1)
+    return luComplexInPlace(re, im, cols).also {
+        re.joinInto(a, 0, cols, 0)
+        im.joinInto(a, 0, cols, 1)
     }
 }
 
-/**
- * Solve inplace lower triangle system
- * Solves ax=b equation where a lower triangular matrix with units on diagonal,
- * rewrite b with solution
- *
- * notice: intentionally there is no checks that a[i, i] == 1.0 and a[i, >i] == 0.0,
- * it is a contract of this method having no such checks
- *
- * lapack: dtrsm can do it (and have some extra options)
- */
-private inline fun solveLowerTriangleSystem(sizeA: Int, sizeX: Int, action: (Int, Int, Int) -> Unit) {
-    for (i in 0 until sizeA) {
-        for (k in i + 1 until sizeA) {
-            for (j in 0 until sizeX) {
-                action(i, k, j)
-            }
-        }
+private fun luComplexInPlace(a: DoubleArray, rows: Int, cols: Int): IntArray {
+    val re = a.toRows(rows, cols, 0)
+    val im = a.toRows(rows, cols, 1)
+    return luComplexInPlace(re, im, cols).also {
+        re.joinInto(a, 0, cols, 0)
+        im.joinInto(a, 0, cols, 1)
     }
 }
 
 /**
- *
- * computes an PLU factorization of a matrix @param a
- * Where p is permutation,
- * L lower triangular matrix with unit diagonal elements
- * U upper triangular matrix
- *
- * Stores result in a in such way:
- * a[i, <i] contains L matrix (without units on main diagonal)
- * a[i, >=i] contains U matrix
- *
- * rowPerm is permutation such that: rowPerm ⚬ a = LU, so
- * a = rowPerm^(-1) ⚬ (LU)
- *
- * rowPerm ⚬ array is defined in following way:
- * for (i in rowPerm.indices) {
- *     swap(array[i], array[i + rowPerm[i]])
- * }
- * rowPerm^(-1) ⚬ array is defined as:
- * for (i in rowPerm.indices.reversed()) {
- *     swap(array[i], array[i + rowPerm[i]])
- * }
- *
- * it's not hard to proof that
- * rowPerm ⚬ (rowPerm^(-1) ⚬ array) = rowPerm^(-1) ⚬ (rowPerm ⚬ array) = array
- *
- * lapack: dgetrf2
+ * LU factorization with partial pivoting of the matrix with the rows [a] of [cols] columns, in place: U on and
+ * above the diagonal, the multipliers of the unit lower triangular L below it. Returns the pivots: to eliminate
+ * column `k`, rows `k` and `pivots[k]` were swapped.
  */
-private fun pluDecompositionInplace(a: D2Array<Double>, rowPerm: D1Array<Int>) {
-    // this is recursive function, position of current matrix we work with is
-    // a[0 until am, 0 until an]
-    val n1 = min(a.shape[1], a.shape[0]) / 2
-    val n2 = a.shape[1] - n1
-
-    // the idea of an algorithm is represent matrix a as
-    // a = [ a11 a12 ]
-    //     [ a21 a22 ]
-    // where aij -- block submatrices
-    // a11.shape = (n1, n1) (others shapes can be calculated using this information)
-    // then recursively apply to [ a11 ] and [ a22 ] parts combining results together
-    //                           [ a21 ]
-
-    // corner cases
-    if (a.shape[1] == 0 || a.shape[0] == 0) return
-    if (a.shape[0] == 1) return //because [[1]] * a == a
-
-    if (a.shape[1] == 1) {
-        var imax = 0
-        var elemmax = a[0, 0]
-        for (i in 1 until a.shape[0]) {
-            if (abs(a[i, 0]) > abs(elemmax)) {
-                elemmax = a[i, 0]
-                imax = i
-            }
-        }
-
-        if (elemmax != 0.0) {
-            // pivoting
-            a[0, 0] = a[imax, 0].also { a[imax, 0] = a[0, 0] }
-            rowPerm[0] = imax
-
-            for (i in 1 until a.shape[0]) {
-                a[i, 0] /= elemmax
-            }
-        }
-
-        return
-    }
-
-    // apply recursively to [ a11 ]
-    //                      [ a21 ]
-    pluDecompositionInplace(a[0 until a.shape[0], 0 until n1] as D2Array<Double>, rowPerm[0 until min(a.shape[0], n1)] as D1Array<Int>)
-
-
-    // change [ a12 ]
-    //        [ a22 ]
-    swapLines(rowPerm, from2 = n1, to2 = a.shape[1], swap = { i, j ->
-        a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] }
-    })
-
-    // change a12
-    val aSlice = a[0 until n1, 0 until n1]
-    val x = a[0 until n1, n1 until (n1 + n2)] as D2Array<Double>
-    solveLowerTriangleSystem(aSlice.shape[1], x.shape[1]) { i, k, j -> x[k, j] -= aSlice[k, i] * x[i, j] }
-
-    // update a22
-    val update = dotMatrix(a[n1 until a.shape[0], 0 until n1], a[0 until n1, n1 until (n1 + n2)]) // TODO
-    for (i in n1 until a.shape[0]) {
-        for (j in n1 until n1 + n2) {
-            a[i, j] -= update[i - n1, j - n1]
+internal fun luInPlace(a: Array<FloatArray>, cols: Int): IntArray {
+    val pivots = IntArray(min(a.size, cols))
+    for (k in pivots.indices) {
+        var pivot = k
+        for (i in k + 1 until a.size) if (abs(a[i][k]) > abs(a[pivot][k])) pivot = i
+        pivots[k] = pivot
+        val top = a[pivot]
+        a[pivot] = a[k]
+        a[k] = top
+        val diagonal = top[k]
+        if (diagonal == 0f) continue
+        for (i in k + 1 until a.size) {
+            val row = a[i]
+            val l = row[k] / diagonal
+            row[k] = l
+            if (l != 0f) addScaledRow(row, top, -l, k + 1, cols)
         }
     }
-
-    // factor a22
-    pluDecompositionInplace(
-        a[n1 until a.shape[0], n1 until a.shape[1]] as D2Array<Double>,
-        rowPerm[n1 until min(a.shape[0], a.shape[1])] as D1Array<Int>
-    )
-
-    // apply rowPerm to a21
-    swapLines(rowPerm, n1, to2 = n1,
-        swap = { i, j -> a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] } })
+    return pivots
 }
 
-private fun pluDecompositionInplaceF(a: D2Array<Float>, rowPerm: D1Array<Int>) {
-    val n1 = min(a.shape[1], a.shape[0]) / 2
-    val n2 = a.shape[1] - n1
-
-    if (a.shape[1] == 0 || a.shape[0] == 0) return
-    if (a.shape[0] == 1) return
-
-    if (a.shape[1] == 1) {
-        var imax = 0
-        var elemmax = a[0, 0]
-        for (i in 1 until a.shape[0]) {
-            if (abs(a[i, 0]) > abs(elemmax)) {
-                elemmax = a[i, 0]
-                imax = i
-            }
-        }
-
-        if (elemmax != 0f) {
-            a[0, 0] = a[imax, 0].also { a[imax, 0] = a[0, 0] }
-            rowPerm[0] = imax
-
-            for (i in 1 until a.shape[0]) {
-                a[i, 0] /= elemmax
-            }
-        }
-
-        return
-    }
-
-    pluDecompositionInplaceF(a[0 until a.shape[0], 0 until n1] as D2Array<Float>, rowPerm[0 until min(a.shape[0], n1)] as D1Array<Int>)
-
-    swapLines(rowPerm, from2 = n1, to2 = a.shape[1], swap = { i, j ->
-        a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] }
-    }) // TODO swap rows on matrix
-
-    val aSlice = a[0 until n1, 0 until n1]
-    val x = a[0 until n1, n1 until (n1 + n2)] as D2Array<Float>
-    solveLowerTriangleSystem(aSlice.shape[1], x.shape[1]) { i, k, j -> x[k, j] -= aSlice[k, i] * x[i, j] }
-
-    val update = dotMatrix(a[n1 until a.shape[0], 0 until n1], a[0 until n1, n1 until (n1 + n2)]) // TODO
-    for (i in n1 until a.shape[0]) {
-        for (j in n1 until n1 + n2) {
-            a[i, j] -= update[i - n1, j - n1]
+/** @see luInPlace */
+internal fun luInPlace(a: Array<DoubleArray>, cols: Int): IntArray {
+    val pivots = IntArray(min(a.size, cols))
+    for (k in pivots.indices) {
+        var pivot = k
+        for (i in k + 1 until a.size) if (abs(a[i][k]) > abs(a[pivot][k])) pivot = i
+        pivots[k] = pivot
+        val top = a[pivot]
+        a[pivot] = a[k]
+        a[k] = top
+        val diagonal = top[k]
+        if (diagonal == 0.0) continue
+        for (i in k + 1 until a.size) {
+            val row = a[i]
+            val l = row[k] / diagonal
+            row[k] = l
+            if (l != 0.0) addScaledRow(row, top, -l, k + 1, cols)
         }
     }
-
-    pluDecompositionInplaceF(
-        a[n1 until a.shape[0], n1 until a.shape[1]] as D2Array<Float>,
-        rowPerm[n1 until min(a.shape[0], a.shape[1])] as D1Array<Int>
-    )
-
-    swapLines(rowPerm, n1, to2 = n1, swap = { i, j ->
-        a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] }
-    })
+    return pivots
 }
 
-private fun pluDecompositionInplaceComplexDouble(a: D2Array<ComplexDouble>, rowPerm: D1Array<Int>) {
-    val n1 = min(a.shape[1], a.shape[0]) / 2
-    val n2 = a.shape[1] - n1
-
-    if (a.shape[1] == 0 || a.shape[0] == 0) return
-    if (a.shape[0] == 1) return //because [[1]] * a == a
-
-    if (a.shape[1] == 1) {
-        var imax = 0
-        var elemmax = a[0, 0]
-        for (i in 1 until a.shape[0]) {
-            if (a[i, 0].abs() > elemmax.abs()) {
-                elemmax = a[i, 0]
-                imax = i
+/**
+ * [luInPlace] of a complex matrix, the real parts of its rows in [re] and the imaginary parts in [im]. As in LAPACK,
+ * the pivot is the element with the largest |re| + |im|.
+ */
+internal fun luComplexInPlace(re: Array<FloatArray>, im: Array<FloatArray>, cols: Int): IntArray {
+    val pivots = IntArray(min(re.size, cols))
+    val inverse = FloatArray(2)
+    for (k in pivots.indices) {
+        var pivot = k
+        var max = abs(re[k][k]) + abs(im[k][k])
+        for (i in k + 1 until re.size) {
+            val x = abs(re[i][k]) + abs(im[i][k])
+            if (x > max) {
+                max = x
+                pivot = i
             }
         }
-
-        if (elemmax != ComplexDouble.zero) {
-            // pivoting
-            a[0, 0] = a[imax, 0].also { a[imax, 0] = a[0, 0] }
-            rowPerm[0] = imax
-
-            for (i in 1 until a.shape[0]) {
-                a[i, 0] /= elemmax
-            }
-        }
-
-        return
-    }
-
-    pluDecompositionInplaceComplexDouble(
-        a[0 until a.shape[0], 0 until n1] as D2Array<ComplexDouble>,
-        rowPerm[0 until min(a.shape[0], n1)] as D1Array<Int>
-    )
-
-    swapLines(rowPerm, from2 = n1, to2 = a.shape[1], swap = { i, j ->
-        a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] }
-    })
-
-    val aSlice = a[0 until n1, 0 until n1]
-    val x = a[0 until n1, n1 until (n1 + n2)] as D2Array<ComplexDouble>
-    solveLowerTriangleSystem(aSlice.shape[1], x.shape[1]) { i, k, j -> x[k, j] -= aSlice[k, i] * x[i, j] }
-
-    val update = dotMatrixComplex(a[n1 until a.shape[0], 0 until n1], a[0 until n1, n1 until (n1 + n2)]) // TODO
-    for (i in n1 until a.shape[0]) {
-        for (j in n1 until n1 + n2) {
-            a[i, j] -= update[i - n1, j - n1]
+        pivots[k] = pivot
+        val topRe = re[pivot]
+        val topIm = im[pivot]
+        re[pivot] = re[k]
+        im[pivot] = im[k]
+        re[k] = topRe
+        im[k] = topIm
+        if (max == 0f) continue
+        reciprocal(topRe[k], topIm[k], inverse)
+        val (inverseRe, inverseIm) = inverse
+        for (i in k + 1 until re.size) {
+            val rowRe = re[i]
+            val rowIm = im[i]
+            val lRe = rowRe[k] * inverseRe - rowIm[k] * inverseIm
+            val lIm = rowRe[k] * inverseIm + rowIm[k] * inverseRe
+            rowRe[k] = lRe
+            rowIm[k] = lIm
+            if (lRe != 0f || lIm != 0f) addScaledRow(rowRe, rowIm, topRe, topIm, -lRe, -lIm, k + 1, cols)
         }
     }
-
-    pluDecompositionInplaceComplexDouble(
-        a[n1 until a.shape[0], n1 until a.shape[1]] as D2Array<ComplexDouble>,
-        rowPerm[n1 until min(a.shape[0], a.shape[1])] as D1Array<Int>
-    )
-
-    swapLines(rowPerm, n1, to2 = n1, swap = { i, j ->
-        a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] }
-    })
+    return pivots
 }
 
-private fun pluDecompositionInplaceComplexFloat(a: D2Array<ComplexFloat>, rowPerm: D1Array<Int>) {
-    val n1 = min(a.shape[1], a.shape[0]) / 2
-    val n2 = a.shape[1] - n1
-
-    if (a.shape[1] == 0 || a.shape[0] == 0) return
-    if (a.shape[0] == 1) return
-
-    if (a.shape[1] == 1) {
-        var imax = 0
-        var elemmax = a[0, 0]
-        for (i in 1 until a.shape[0]) {
-            if (a[i, 0].abs() > elemmax.abs()) {
-                elemmax = a[i, 0]
-                imax = i
+/** @see luComplexInPlace */
+internal fun luComplexInPlace(re: Array<DoubleArray>, im: Array<DoubleArray>, cols: Int): IntArray {
+    val pivots = IntArray(min(re.size, cols))
+    val inverse = DoubleArray(2)
+    for (k in pivots.indices) {
+        var pivot = k
+        var max = abs(re[k][k]) + abs(im[k][k])
+        for (i in k + 1 until re.size) {
+            val x = abs(re[i][k]) + abs(im[i][k])
+            if (x > max) {
+                max = x
+                pivot = i
             }
         }
-
-        if (elemmax != ComplexFloat.zero) {
-            a[0, 0] = a[imax, 0].also { a[imax, 0] = a[0, 0] }
-            rowPerm[0] = imax
-
-            for (i in 1 until a.shape[0]) {
-                a[i, 0] /= elemmax
-            }
-        }
-
-        return
-    }
-
-    pluDecompositionInplaceComplexFloat(
-        a[0 until a.shape[0], 0 until n1] as D2Array<ComplexFloat>,
-        rowPerm[0 until min(a.shape[0], n1)] as D1Array<Int>
-    )
-
-    swapLines(rowPerm, from2 = n1, to2 = a.shape[1], swap = { i, j ->
-        a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] }
-    })
-
-    val aSlice = a[0 until n1, 0 until n1]
-    val x = a[0 until n1, n1 until (n1 + n2)] as D2Array<ComplexFloat>
-    solveLowerTriangleSystem(aSlice.shape[1], x.shape[1]) { i, k, j -> x[k, j] -= aSlice[k, i] * x[i, j] }
-
-    val update = dotMatrixComplex(a[n1 until a.shape[0], 0 until n1], a[0 until n1, n1 until (n1 + n2)])
-    for (i in n1 until a.shape[0]) {
-        for (j in n1 until n1 + n2) {
-            a[i, j] -= update[i - n1, j - n1]
+        pivots[k] = pivot
+        val topRe = re[pivot]
+        val topIm = im[pivot]
+        re[pivot] = re[k]
+        im[pivot] = im[k]
+        re[k] = topRe
+        im[k] = topIm
+        if (max == 0.0) continue
+        reciprocal(topRe[k], topIm[k], inverse)
+        val (inverseRe, inverseIm) = inverse
+        for (i in k + 1 until re.size) {
+            val rowRe = re[i]
+            val rowIm = im[i]
+            val lRe = rowRe[k] * inverseRe - rowIm[k] * inverseIm
+            val lIm = rowRe[k] * inverseIm + rowIm[k] * inverseRe
+            rowRe[k] = lRe
+            rowIm[k] = lIm
+            if (lRe != 0.0 || lIm != 0.0) addScaledRow(rowRe, rowIm, topRe, topIm, -lRe, -lIm, k + 1, cols)
         }
     }
+    return pivots
+}
 
-    pluDecompositionInplaceComplexFloat(
-        a[n1 until a.shape[0], n1 until a.shape[1]] as D2Array<ComplexFloat>,
-        rowPerm[n1 until min(a.shape[0], a.shape[1])] as D1Array<Int>
-    )
+/** Writes the real and the imaginary part of 1 / ([re] + i·[im]) to [result]. */
+internal fun reciprocal(re: Float, im: Float, result: FloatArray) {
+    val scale = abs(re) + abs(im)
+    val x = re / scale
+    val y = im / scale
+    val d = scale * (x * x + y * y)
+    result[0] = x / d
+    result[1] = -y / d
+}
 
-    swapLines(rowPerm, n1, to2 = n1, swap = { i, j ->
-        a[i, j] = a[i + rowPerm[i], j].also { a[i + rowPerm[i], j] = a[i, j] }
-    })
+/** @see reciprocal */
+internal fun reciprocal(re: Double, im: Double, result: DoubleArray) {
+    val scale = abs(re) + abs(im)
+    val x = re / scale
+    val y = im / scale
+    val d = scale * (x * x + y * y)
+    result[0] = x / d
+    result[1] = -y / d
 }

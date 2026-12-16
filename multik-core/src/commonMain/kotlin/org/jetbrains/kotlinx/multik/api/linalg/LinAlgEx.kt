@@ -145,7 +145,7 @@ public interface LinAlgEx {
     // ---- PLU decomposition ----
 
     /**
-     * Computes the PLU decomposition of a numeric matrix such that **P * A = L * U**.
+     * Computes the PLU decomposition of a numeric matrix such that **A = P * L * U**.
      *
      * @param mat the input matrix.
      * @return a [Triple] of (P, L, U) as double-precision [D2Array]s.

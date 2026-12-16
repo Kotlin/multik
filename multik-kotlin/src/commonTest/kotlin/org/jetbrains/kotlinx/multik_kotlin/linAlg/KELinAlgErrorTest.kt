@@ -1,5 +1,6 @@
 package org.jetbrains.kotlinx.multik_kotlin.linAlg
 
+import org.jetbrains.kotlinx.multik.api.ExperimentalMultikApi
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.kotlin.linalg.KELinAlg
@@ -28,6 +29,13 @@ class KELinAlgErrorTest {
         assertFailsWith<IllegalArgumentException> { KELinAlgEx.eigVals(withNaN) }
     }
 
+    @OptIn(ExperimentalMultikApi::class)
+    @Test
+    fun testEigAndSvdThrowUnsupportedOperationException() {
+        assertFailsWith<UnsupportedOperationException> { KELinAlgEx.eig(singular) }
+        assertFailsWith<UnsupportedOperationException> { KELinAlgEx.svd(singular) }
+    }
+
     @Test
     fun testInvOfASingularMatrixThrowsArithmeticException() {
         assertFailsWith<ArithmeticException> { KELinAlgEx.inv(singular) }
@@ -52,5 +60,6 @@ class KELinAlgErrorTest {
         assertFailsWith<IllegalArgumentException> {
             KELinAlgEx.solve(mk.ndarray(mk[mk[1.0, 2.0, 3.0], mk[4.0, 5.0, 6.0]]), b)
         }
+        assertFailsWith<IllegalArgumentException> { KELinAlgEx.dotVV(b, mk.ndarray(mk[1.0, 2.0])) }
     }
 }
