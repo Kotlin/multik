@@ -61,7 +61,7 @@ public inline fun <reified D : Dimension> dimensionClassOf(dim: Int = -1): D = w
 public class DN(override val d: Int) : Dimension, DimN {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other != null && this::class != other::class) return false
+        if (other == null || this::class != other::class) return false
 
         other as DN
         if (d != other.d) return false
@@ -81,9 +81,9 @@ public class DN(override val d: Int) : Dimension, DimN {
 public sealed class D4(override val d: Int = 4) : Dimension, Dim4 {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other != null && this::class != other::class) return false
+        if (other == null || this::class != other::class) return false
 
-        other as DN
+        other as D4
         if (d != other.d) return false
         return true
     }
@@ -103,9 +103,9 @@ public sealed class D4(override val d: Int = 4) : Dimension, Dim4 {
 public sealed class D3(override val d: Int = 3) : Dimension, Dim3 {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other != null && this::class != other::class) return false
+        if (other == null || this::class != other::class) return false
 
-        other as DN
+        other as D3
         if (d != other.d) return false
         return true
     }
@@ -125,9 +125,9 @@ public sealed class D3(override val d: Int = 3) : Dimension, Dim3 {
 public sealed class D2(override val d: Int = 2) : Dimension, Dim2 {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other != null && this::class != other::class) return false
+        if (other == null || this::class != other::class) return false
 
-        other as DN
+        other as D2
         if (d != other.d) return false
         return true
     }
@@ -147,9 +147,9 @@ public sealed class D2(override val d: Int = 2) : Dimension, Dim2 {
 public sealed class D1(override val d: Int = 1) : Dimension, Dim1 {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other != null && this::class != other::class) return false
+        if (other == null || this::class != other::class) return false
 
-        other as DN
+        other as D1
         if (d != other.d) return false
         return true
     }
