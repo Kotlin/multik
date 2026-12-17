@@ -4,8 +4,8 @@ import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 
 internal actual object JniLinAlg {
-    actual external fun pow(mat: FloatArray, n: Int, result: FloatArray)
-    actual external fun pow(mat: DoubleArray, n: Int, result: DoubleArray)
+    actual external fun pow(transA: Boolean, offsetA: Int, a: FloatArray, n: Int, lda: Int, power: Int, result: FloatArray, work: FloatArray)
+    actual external fun pow(transA: Boolean, offsetA: Int, a: DoubleArray, n: Int, lda: Int, power: Int, result: DoubleArray, work: DoubleArray)
     actual external fun norm(norm: Char, m: Int, n: Int, mat: FloatArray, lda: Int): Float
     actual external fun norm(norm: Char, m: Int, n: Int, mat: DoubleArray, lda: Int): Double
 
@@ -33,19 +33,15 @@ internal actual object JniLinAlg {
     actual external fun pluC(m: Int, n: Int, a: FloatArray, lda: Int, ipiv: IntArray): Int
     actual external fun pluC(m: Int, n: Int, a: DoubleArray, lda: Int, ipiv: IntArray): Int
 
-    actual /*external*/ fun svd(m: Int, n: Int, a: FloatArray, lda: Int, s: FloatArray, u: FloatArray, ldu: Int, vt: FloatArray, ldvt: Int): Int =
-        TODO("requires quadmath")
-    actual /*external*/ fun svd(m: Int, n: Int, a: DoubleArray, lda: Int, s: DoubleArray, u: DoubleArray, ldu: Int, vt: DoubleArray, ldvt: Int): Int =
-        TODO("requires quadmath")
-    actual /*external*/ fun svdC(m: Int, n: Int, a: FloatArray, lda: Int, s: FloatArray, u: FloatArray, ldu: Int, vt: FloatArray, ldvt: Int): Int =
-        TODO("requires quadmath")
-    actual /*external*/ fun svdC(m: Int, n: Int, a: DoubleArray, lda: Int, s: DoubleArray, u: DoubleArray, ldu: Int, vt: DoubleArray, ldvt: Int): Int =
-        TODO("requires quadmath")
+    actual external fun svd(m: Int, n: Int, a: FloatArray, lda: Int, s: FloatArray, u: FloatArray, ldu: Int, vt: FloatArray, ldvt: Int): Int
+    actual external fun svd(m: Int, n: Int, a: DoubleArray, lda: Int, s: DoubleArray, u: DoubleArray, ldu: Int, vt: DoubleArray, ldvt: Int): Int
+    actual external fun svdC(m: Int, n: Int, a: FloatArray, lda: Int, s: FloatArray, u: FloatArray, ldu: Int, vt: FloatArray, ldvt: Int): Int
+    actual external fun svdC(m: Int, n: Int, a: DoubleArray, lda: Int, s: DoubleArray, u: DoubleArray, ldu: Int, vt: DoubleArray, ldvt: Int): Int
 
-    actual /*external*/ fun eig(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int =
-        TODO("Use the implementation from multik-kotlin or from multik-default")
-    actual /*external*/ fun eig(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int =
-        TODO("Use the implementation from multik-kotlin or from multik-default")
+    actual external fun eig(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int
+    actual external fun eig(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int
+    actual external fun eigC(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int
+    actual external fun eigC(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int
 
     /**
      * @param n
@@ -107,4 +103,7 @@ internal actual object JniLinAlg {
     actual external fun dotVV(n: Int, offsetX: Int, x: DoubleArray, incX: Int, offsetY: Int, y: DoubleArray, incY: Int): Double
     actual external fun dotVVC(n: Int, offsetX: Int, x: FloatArray, incX: Int, offsetY: Int, y: FloatArray, incY: Int): ComplexFloat
     actual external fun dotVVC(n: Int, offsetX: Int, x: DoubleArray, incX: Int, offsetY: Int, y: DoubleArray, incY: Int): ComplexDouble
+
+    actual external fun setNumThreads(n: Int)
+    actual external fun getNumThreads(): Int
 }

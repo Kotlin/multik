@@ -197,7 +197,8 @@ fun <T : Complex> LinAlg.svd(mat: MultiArray<T, D2>): Triple<D2Array<T>, D1Array
 |-----------|---------------------|---------------|
 | `mat`     | `MultiArray<T, D2>` | Input matrix. |
 
-**Returns:** `Triple<U, S, V>` where `S` is a 1D array of singular values.
+**Returns:** `Triple<U, S, Vt>` where `S` is a 1D array of singular values and `Vt` is V transposed
+(conjugate transposed for complex input).
 
 ### Example
 
@@ -208,20 +209,21 @@ fun <T : Complex> LinAlg.svd(mat: MultiArray<T, D2>): Triple<D2Array<T>, D1Array
 fun main() {
     val a = mk.ndarray(mk[mk[1.0, 2.0], mk[3.0, 4.0]])
 
-    val (u, s, v) = mk.linalg.svd(a)
-    // u: left singular vectors (2×2)
-    // s: singular values [s1, s2]
-    // v: right singular vectors (2×2)
+    val (u, s, vt) = mk.linalg.svd(a)
+    // u: left singular vectors as columns (2×2)
+    // s: singular values in descending order [s1, s2]
+    // vt: right singular vectors as rows (2×2)
 }
 ```
 
 ## Pitfalls
 
-* `inv` requires the matrix to be square and non-singular. A singular matrix will throw an exception.
+* `inv` requires the matrix to be square and non-singular. It throws `ArithmeticException` only when a pivot
+  of the LU factorization is exactly zero; a nearly singular matrix returns an inaccurate inverse without an error.
 * `pow` only accepts non-negative integer exponents.
 * SVD is experimental (`@ExperimentalMultikApi`) — use `@OptIn(ExperimentalMultikApi::class)`.
-* Decomposition functions (`qr`, `plu`, `svd`, `eig`) are not supported in the pure Kotlin engine
-  for complex types — they require the OpenBLAS engine.
+* The pure Kotlin engine does not implement `svd` and throws `UnsupportedOperationException`. It needs the
+  OpenBLAS engine, which the default engine uses on JVM, Android, and desktop Native.
 
 <seealso style="cards">
 <category ref="api-docs">

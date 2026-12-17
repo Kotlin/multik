@@ -61,31 +61,31 @@ public actual object DefaultLinAlgEx : LinAlgEx {
 
     @ExperimentalMultikApi
     actual override fun svdF(mat: MultiArray<Float, D2>): Triple<D2Array<Float>, D1Array<Float>, D2Array<Float>> =
-        ktLinAlgEx.svdF(mat)
+        natLinAlgEx.svdF(mat)
 
     @ExperimentalMultikApi
     actual override fun <T : Number> svd(mat: MultiArray<T, D2>): Triple<D2Array<Double>, D1Array<Double>, D2Array<Double>> =
-        ktLinAlgEx.svd(mat)
+        natLinAlgEx.svd(mat)
 
     @ExperimentalMultikApi
     actual override fun <T : Complex> svdC(mat: MultiArray<T, D2>): Triple<D2Array<T>, D1Array<T>, D2Array<T>> =
-        ktLinAlgEx.svdC(mat)
+        natLinAlgEx.svdC(mat)
 
     actual override fun <T : Number> eig(mat: MultiArray<T, D2>): Pair<D1Array<ComplexDouble>, D2Array<ComplexDouble>> =
-        ktLinAlgEx.eig(mat)
+        natLinAlgEx.eig(mat)
 
     actual override fun eigF(mat: MultiArray<Float, D2>): Pair<D1Array<ComplexFloat>, D2Array<ComplexFloat>> =
-        ktLinAlgEx.eigF(mat)
+        natLinAlgEx.eigF(mat)
 
     actual override fun <T : Complex> eigC(mat: MultiArray<T, D2>): Pair<D1Array<T>, D2Array<T>> =
-        ktLinAlgEx.eigC(mat)
+        natLinAlgEx.eigC(mat)
 
     actual override fun <T : Number> eigVals(mat: MultiArray<T, D2>): D1Array<ComplexDouble> =
-        ktLinAlgEx.eigVals(mat)
+        natLinAlgEx.eigVals(mat)
 
-    actual override fun eigValsF(mat: MultiArray<Float, D2>): D1Array<ComplexFloat> = ktLinAlgEx.eigValsF(mat)
+    actual override fun eigValsF(mat: MultiArray<Float, D2>): D1Array<ComplexFloat> = natLinAlgEx.eigValsF(mat)
 
-    actual override fun <T : Complex> eigValsC(mat: MultiArray<T, D2>): D1Array<T> = ktLinAlgEx.eigValsC(mat)
+    actual override fun <T : Complex> eigValsC(mat: MultiArray<T, D2>): D1Array<T> = natLinAlgEx.eigValsC(mat)
 
     actual override fun <T : Number> dotMM(a: MultiArray<T, D2>, b: MultiArray<T, D2>): NDArray<T, D2> =
         when (a.dtype) {

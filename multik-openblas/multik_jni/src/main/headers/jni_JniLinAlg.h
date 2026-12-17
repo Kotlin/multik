@@ -10,18 +10,18 @@ extern "C" {
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    pow
- * Signature: ([FI[F)V
+ * Signature: (ZI[FIII[F[F)V
  */
-JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow___3FI_3F
-        (JNIEnv *, jobject, jfloatArray, jint, jfloatArray);
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow__ZI_3FIII_3F_3F
+        (JNIEnv *, jobject, jboolean, jint, jfloatArray, jint, jint, jint, jfloatArray, jfloatArray);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    pow
- * Signature: ([DI[D)V
+ * Signature: (ZI[DIII[D[D)V
  */
-JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow___3DI_3D
-        (JNIEnv *, jobject, jdoubleArray, jint, jdoubleArray);
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pow__ZI_3DIII_3D_3D
+        (JNIEnv *, jobject, jboolean, jint, jdoubleArray, jint, jint, jint, jdoubleArray, jdoubleArray);
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
@@ -169,6 +169,38 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
 
 /*
  * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eig
+ * Signature: (I[F[FC[F)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eig__I_3F_3FC_3F
+	(JNIEnv *, jobject, jint, jfloatArray, jfloatArray, jchar, jfloatArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eig
+ * Signature: (I[D[DC[D)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eig__I_3D_3DC_3D
+	(JNIEnv *, jobject, jint, jdoubleArray, jdoubleArray, jchar, jdoubleArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eigC
+ * Signature: (I[F[FC[F)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eigC__I_3F_3FC_3F
+	(JNIEnv *, jobject, jint, jfloatArray, jfloatArray, jchar, jfloatArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eigC
+ * Signature: (I[D[DC[D)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eigC__I_3D_3DC_3D
+	(JNIEnv *, jobject, jint, jdoubleArray, jdoubleArray, jchar, jdoubleArray);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
  * Method:    solve
  * Signature: (II[FI[FI)I
  */
@@ -298,6 +330,22 @@ JNIEXPORT jlong JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLin
  */
 JNIEXPORT jobject JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_dotVVC
         (JNIEnv *, jobject, jint, jint, jdoubleArray, jint, jint, jdoubleArray, jint);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    setNumThreads
+ * Signature: (I)V
+ */
+JNIEXPORT void JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_setNumThreads
+        (JNIEnv *, jobject, jint);
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    getNumThreads
+ * Signature: ()I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_getNumThreads
+        (JNIEnv *, jobject);
 
 #ifdef __cplusplus
 }

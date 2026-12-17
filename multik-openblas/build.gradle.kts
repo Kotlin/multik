@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.tasks.CInteropProcess
 import org.jetbrains.kotlin.konan.target.Family.LINUX
 import org.jetbrains.kotlinx.multik.builds.SyncIntoSubdirectory
+import org.jetbrains.kotlinx.multik.builds.SyncJniLibs
 
 plugins {
     id("multik.host-native-kmp")
@@ -58,9 +59,15 @@ kotlin {
 
                 if (isHostTarget) {
                     val cppDir = "${projectDir}/multik_jni/src/main/cpp"
-                    val openblasIncludeDir = "${projectDir}/build/cmake-build/openblas-install/include"
+                    val cmakeBuildDir = "${projectDir}/build/cmake-build"
+                    val openblasIncludeDir = "$cmakeBuildDir/openblas-install/include"
 
                     includeDirs.allHeaders(openblasIncludeDir)
+
+                    extraOpts("-libraryPath", "$cmakeBuildDir/openblas-install/lib")
+                    extraOpts("-libraryPath", cmakeBuildDir)
+                    extraOpts("-staticLibrary", "libopenblas.a")
+                    extraOpts("-staticLibrary", "libmultik_gfortran_runtime.a")
 
                     if (konanTarget.family == LINUX) {
                         compilerOpts("-DFORCE_OPENBLAS_COMPLEX_STRUCT=1")
@@ -69,6 +76,7 @@ kotlin {
                     extraOpts("-Xccall-mode", "indirect")
 
                     extraOpts("-Xsource-compiler-option", "-std=c++14")
+                    extraOpts("-Xsource-compiler-option", "-O3")
                     extraOpts("-Xsource-compiler-option", "-I$headersDir")
                     extraOpts("-Xsource-compiler-option", "-I$openblasIncludeDir")
                     if (konanTarget.family == LINUX) {
@@ -110,11 +118,20 @@ val noticeResources = tasks.register<SyncIntoSubdirectory>("noticeResources") {
     outputDir = layout.buildDirectory.dir("generated/notice")
 }
 
-// The Android library is built by build-native.yml, not by build_cmake.
-// Like the desktop libraries in jvmJar, it is picked up from build/libs; the AAR ships it in jni/arm64-v8a/.
-val androidJniLibs = tasks.register<SyncIntoSubdirectory>("androidJniLibs") {
-    files.from(layout.buildDirectory.file("libs/libmultik_jni-androidArm64.so"))
-    subdirectory = "arm64-v8a"
+val androidAbis = mapOf(
+    "androidArm64" to "arm64-v8a",
+    "androidArm32" to "armeabi-v7a",
+    "androidX64" to "x86_64",
+)
+
+// The Android libraries are built by build-native.yml, not by build_cmake. Like the desktop libraries in jvmJar,
+// they are picked up from build/libs. AndroidLoader loads one name on every ABI, and Android picks the ABI.
+val androidJniLibs = tasks.register<SyncJniLibs>("androidJniLibs") {
+    androidAbis.forEach { (target, abi) ->
+        files.from(layout.buildDirectory.file("libs/libmultik_jni-$target.so"))
+        abiByFileName.put("libmultik_jni-$target.so", abi)
+    }
+    libraryFileName = "libmultik_jni.so"
     outputDir = layout.buildDirectory.dir("generated/jniLibs")
 }
 
@@ -125,6 +142,6 @@ kotlin.sourceSets.named("jvmMain") {
 androidComponents {
     onVariants { variant ->
         variant.sources.resources?.addGeneratedSourceDirectory(noticeResources, SyncIntoSubdirectory::outputDir)
-        variant.sources.jniLibs?.addGeneratedSourceDirectory(androidJniLibs, SyncIntoSubdirectory::outputDir)
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(androidJniLibs, SyncJniLibs::outputDir)
     }
 }

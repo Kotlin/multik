@@ -1,652 +1,404 @@
-@file:Suppress("DuplicatedCode")
-
 package org.jetbrains.kotlinx.multik.kotlin.linalg
 
-import org.jetbrains.kotlinx.multik.api.d1array
-import org.jetbrains.kotlinx.multik.api.identity
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
-import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
-import org.jetbrains.kotlinx.multik.ndarray.complex.toComplexDouble
-import org.jetbrains.kotlinx.multik.ndarray.complex.toComplexFloat
+import org.jetbrains.kotlinx.multik.ndarray.data.D1
 import org.jetbrains.kotlinx.multik.ndarray.data.D1Array
 import org.jetbrains.kotlinx.multik.ndarray.data.D2
 import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
-import org.jetbrains.kotlinx.multik.ndarray.data.get
-import org.jetbrains.kotlinx.multik.ndarray.data.set
-import org.jetbrains.kotlinx.multik.ndarray.operations.CopyStrategy
-import org.jetbrains.kotlinx.multik.ndarray.operations.timesAssign
-import org.jetbrains.kotlinx.multik.ndarray.operations.toType
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sign
 import kotlin.math.sqrt
+import kotlin.math.withSign
 
-internal fun <T, O : Any> eigenValuesCommon(a: MultiArray<T, D2>, dtype: DataType): D1Array<O> {
-    requireSquare(a.shape)
-    val mat = a.toType<T, O, D2>(dtype, CopyStrategy.MEANINGFUL)
-    return when (dtype) {
-        DataType.ComplexFloatDataType -> eigenvaluesFloat(mat as MultiArray<ComplexFloat, D2>)
-        DataType.ComplexDoubleDataType -> eigenvaluesDouble(mat as MultiArray<ComplexDouble, D2>)
-        else -> throw UnsupportedOperationException("`eig` is not supported for ${dtype.name}.")
-    } as D1Array<O>
+// The smallest normal Double and the gap between 1.0 and the next Double: LAPACK's safe minimum and precision.
+private const val SAFE_MIN = 2.2250738585072014E-308
+private const val ULP = 2.220446049250313E-16
+
+/** Returns the eigenvalues of [mat] in the complex [dtype]; they are computed in double precision. */
+internal fun <T, O : Any> eigenvalues(mat: MultiArray<T, D2>, dtype: DataType): D1Array<O> {
+    val (re, im) = complexRows(mat)
+    val n = re.size
+    reduceToHessenberg(re, im, null, null)
+    val values = hessenbergEigenvalues(re, im, null, null)
+
+    val result = mk.zeros<O, D1>(intArrayOf(n), dtype)
+    when (dtype) {
+        DataType.ComplexDoubleDataType -> values.copyInto(result.data.getDoubleArray())
+        DataType.ComplexFloatDataType -> {
+            val floats = result.data.getFloatArray()
+            for (i in values.indices) floats[i] = values[i].toFloat()
+        }
+        else -> throw UnsupportedOperationException("`eigVals` is not supported for ${dtype.name}.")
+    }
+    return result
 }
 
 /**
- * computes eigenvalues of matrix a
+ * Returns the Schur decomposition [mat] = Z·T·Zᴴ: the unitary Z and the upper triangular T, whose diagonal holds the
+ * eigenvalues of [mat].
+ *
+ * Only the tests call it so far: it is the first step of `eig`, which this engine does not implement yet.
  */
-internal fun eigenvaluesFloat(a: MultiArray<ComplexFloat, D2>): D1Array<ComplexFloat> {
-    val (_, H) = upperHessenbergFloat(a)
-    val (upperTriangular, _) = qrShiftedFloat(H)
+internal fun <T> schur(mat: MultiArray<T, D2>): Pair<D2Array<ComplexDouble>, D2Array<ComplexDouble>> {
+    val (re, im) = complexRows(mat)
+    val n = re.size
+    val zRe = Array(n) { i -> DoubleArray(n).also { it[i] = 1.0 } }
+    val zIm = Array(n) { DoubleArray(n) }
+    reduceToHessenberg(re, im, zRe, zIm)
+    hessenbergEigenvalues(re, im, zRe, zIm)
 
-    return mk.d1array(upperTriangular.shape[0]) { upperTriangular[it, it] }
+    val z = mk.zeros<ComplexDouble, D2>(intArrayOf(n, n), DataType.ComplexDoubleDataType)
+    val t = mk.zeros<ComplexDouble, D2>(intArrayOf(n, n), DataType.ComplexDoubleDataType)
+    zRe.joinInto(z.data.getDoubleArray(), 0, n, 0)
+    zIm.joinInto(z.data.getDoubleArray(), 0, n, 1)
+    re.joinInto(t.data.getDoubleArray(), 0, n, 0)
+    im.joinInto(t.data.getDoubleArray(), 0, n, 1)
+    return Pair(z, t)
 }
 
-internal fun eigenvaluesDouble(a: MultiArray<ComplexDouble, D2>): D1Array<ComplexDouble> {
-    val (_, H) = upperHessenbergDouble(a)
-    val (upperTriangular, _) = qrShiftedDouble(H)
-
-    return mk.d1array(upperTriangular.shape[0]) { upperTriangular[it, it] }
+/** The real and the imaginary parts of the rows of the square matrix [mat]. */
+private fun <T> complexRows(mat: MultiArray<T, D2>): Pair<Array<DoubleArray>, Array<DoubleArray>> {
+    requireSquare(mat.shape)
+    val n = mat.shape[0]
+    val elements = mat.packed<T, ComplexDouble>(DataType.ComplexDoubleDataType).getDoubleArray()
+    require(elements.none { it.isNaN() }) { "Matrix contains NaN." }
+    return Pair(elements.toRows(n, n, 0), elements.toRows(n, n, 1))
 }
 
+/*
+ * The kernels below work on a complex square matrix h: the real parts of its rows in `re`, the imaginary in `im`.
+ * `zRe` and `zIm` are a matrix z of the same layout, or null: z takes every transformation of the columns of h,
+ * so the identity becomes the Schur vectors.
+ */
 
 /**
- * returns Schur decomposition:
- * Q, R matrices: Q * R * Q.H = a
- *
- * Q is unitary: Q * Q.H = Id
- * R is upper triangular
- * where mat.H is hermitian transpose of matrix mat
- *
- * NOTE: inplace
+ * Reduces the matrix to upper Hessenberg form by a unitary similarity transformation, in place: h becomes Qᴴ·h·Q
+ * and z becomes z·Q.
  */
-internal fun schurDecomposition(a: MultiArray<ComplexDouble, D2>): Pair<D2Array<ComplexDouble>, D2Array<ComplexDouble>> {
-    val (L, H) = upperHessenbergDouble(a)
-    // a = L * H * L.H
-    // H = L1 * UT * L1.H
-    // a = (L * L1) * UT * (L1.H * L.H)
-    val (upperTriangular, L1) = qrShiftedDouble(H)
-    return Pair(dotMatrixComplex(L, L1), upperTriangular)
+private fun reduceToHessenberg(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, zRe: Array<DoubleArray>?, zIm: Array<DoubleArray>?
+) {
+    val n = re.size
+    val tau = DoubleArray(2)
+    val buffer = DoubleArray(2 * n)
+    val conjugateRe = DoubleArray(n)
+    val conjugateIm = DoubleArray(n)
+    val workRe = DoubleArray(n)
+    val workIm = DoubleArray(n)
+    for (k in 0 until n - 2) {
+        // Hᴴ zeroes column k below the subdiagonal, and h becomes Hᴴ·h·H.
+        reflectorComplex(re, im, k, k + 1, buffer, tau)
+        val (tauRe, tauIm) = tau
+        if (tauRe == 0.0 && tauIm == 0.0) continue
+        conjugateRe[k + 1] = 1.0
+        conjugateIm[k + 1] = 0.0
+        for (i in k + 2 until n) {
+            conjugateRe[i] = re[i][k]
+            conjugateIm[i] = -im[i][k]
+        }
+        timesReflector(re, im, conjugateRe, conjugateIm, tauRe, tauIm, k + 1)
+        if (zRe != null && zIm != null) timesReflector(zRe, zIm, conjugateRe, conjugateIm, tauRe, tauIm, k + 1)
+        applyReflectorComplex(re, im, k, k + 1, tauRe, -tauIm, k + 1, n, workRe, workIm)
+        for (i in k + 2 until n) {
+            re[i][k] = 0.0
+            im[i][k] = 0.0
+        }
+    }
 }
 
 /**
- * implementation of qr algorithm
- * matrix a must be in upper Hesenberg form
- *
- * NOTE: inplace function, change matrix a
+ * Multiplies the matrix by H = I - tau·v·vᴴ from the right: each row loses (row·v)·tau·vᴴ. vᴴ is
+ * [conjugateRe] + i·[conjugateIm], and v is zero before the element [from].
  */
-private fun qrShiftedFloat(
-    a: MultiArray<ComplexFloat, D2>, trialsNumber: Int = 30
-): Pair<D2Array<ComplexFloat>, D2Array<ComplexFloat>> {
-    val (n, _) = a.shape
-    val z = mk.identity<ComplexFloat>(a.shape[0])
-    val v = mk.zeros<ComplexFloat>(2)
+private fun timesReflector(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, conjugateRe: DoubleArray, conjugateIm: DoubleArray,
+    tauRe: Double, tauIm: Double, from: Int
+) {
+    val n = conjugateRe.size
+    for (i in re.indices) {
+        val rowRe = re[i]
+        val rowIm = im[i]
+        var sumRe = 0.0
+        var sumIm = 0.0
+        for (j in from until n) {
+            sumRe += rowRe[j] * conjugateRe[j] + rowIm[j] * conjugateIm[j]
+            sumIm += rowIm[j] * conjugateRe[j] - rowRe[j] * conjugateIm[j]
+        }
+        val factorRe = sumRe * tauRe - sumIm * tauIm
+        val factorIm = sumRe * tauIm + sumIm * tauRe
+        addScaledRow(rowRe, rowIm, conjugateRe, conjugateIm, -factorRe, -factorIm, from, n)
+    }
+}
 
-    a as D2Array<ComplexFloat>
-
+/**
+ * Returns the eigenvalues of an upper Hessenberg matrix, each as its real part and its imaginary part.
+ *
+ * It is the single-shift QR algorithm of LAPACK's `zlahqr`: the subdiagonal is kept real, a sweep works on the
+ * block between two negligible subdiagonal elements, rows and columns `l..i`, and each time the block loses its
+ * last row, `h[i, i]` is an eigenvalue.
+ *
+ * With z the matrix becomes its Schur form T = Zᴴ·h·Z, upper triangular with the eigenvalues on the diagonal, and
+ * z becomes z·Z. Without z the matrix is destroyed.
+ *
+ * @throws ArithmeticException if an eigenvalue is not found in 30·max(10, n) sweeps.
+ */
+private fun hessenbergEigenvalues(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, zRe: Array<DoubleArray>?, zIm: Array<DoubleArray>?
+): DoubleArray {
+    val n = re.size
     for (i in 1 until n) {
-        if (a[i, i - 1].im != 0f) {
-            var sc = a[i, i - 1] / absL1(a[i, i - 1])
-            sc = sc.conjugate() / sc.abs()
-            a[i, i - 1] = a[i, i - 1].abs().toComplexFloat()
-            (a[i, i until n] as D1Array<ComplexFloat>) *= sc
-            (a[0 until min(n, i + 2), i] as D1Array<ComplexFloat>) *= sc.conjugate()
-            (z[0 until n, i] as D1Array<ComplexFloat>) *= sc.conjugate()
-        }
+        if (im[i][i - 1] == 0.0) continue
+        val norm = hypot(re[i][i - 1], im[i][i - 1])
+        val phaseRe = re[i][i - 1] / norm
+        val phaseIm = im[i][i - 1] / norm
+        re[i][i - 1] = norm
+        im[i][i - 1] = 0.0
+        scaleRow(re, im, i, i, n, phaseRe, -phaseIm)
+        scaleColumn(re, im, i, 0, min(n, i + 2), phaseRe, phaseIm)
+        if (zRe != null && zIm != null) scaleColumn(zRe, zIm, i, 0, n, phaseRe, phaseIm)
     }
 
-    val ulp = 1e-14f
-    val smlnum = 1e-45f * (n / ulp)
-
-    val itmax = trialsNumber * max(10, n)
-    var kdefl = 0
-
-    var i = n - 1
-
-    while (i >= 0) {
-
+    val values = DoubleArray(2 * n)
+    val negligible = SAFE_MIN * (n / ULP)
+    val maxSweeps = 30 * max(10, n)
+    for (i in n - 1 downTo 0) {
         var l = 0
-
-        var failedToConverge = true
-
-        for (iteration in 0 until itmax) { // Look for a single small subdiagonal element
-
-            l = run {
-                for (k in i downTo l + 1) {
-                    if (absL1(a[k, k - 1]) < smlnum) {
-                        return@run k
-                    }
-
-                    var tst = absL1(a[k - 1, k - 1]) + absL1(a[k, k])
-
-                    if (tst == 0f) {
-                        if (k >= 2) {
-                            tst += abs(a[k - 1, k - 2].re)
-                        }
-                        if (k + 2 <= n) {
-                            tst += abs(a[k + 1, k].re)
-                        }
-                    }
-
-                    if (abs(a[k, k - 1].re) <= ulp * tst) {
-                        // The following is a conservative small subdiagonal
-                        // deflation criterion due to Ahues & Tisseur (LAWN 122,
-                        // 1997). It has better mathematical foundation and
-                        // improves accuracy in some examples.
-                        val ab = max(absL1(a[k, k - 1]), absL1(a[k - 1, k]))
-                        val ba = min(absL1(a[k, k - 1]), absL1(a[k - 1, k]))
-                        val aa = max(absL1(a[k, k]), absL1(a[k - 1, k - 1] - a[k, k]))
-                        val bb = min(absL1(a[k, k]), absL1(a[k - 1, k - 1] - a[k, k]))
-
-                        val s = aa + ab
-                        if (ba * (ab / s) <= max(smlnum, ulp * (bb * (aa / s)))) {
-                            return@run k
-                        }
-                    }
-                }
-
-                return@run l
-            }
-
+        var sweep = 0
+        while (true) {
+            l = splitRow(re, im, l, i, negligible)
             if (l > 0) {
-                a[l, l - 1] = ComplexFloat.zero
+                re[l][l - 1] = 0.0
+                im[l][l - 1] = 0.0
             }
-
-            if (l >= i) {
-                failedToConverge = false
-                break
+            if (l == i) break
+            if (++sweep > maxSweeps) {
+                throw ArithmeticException(
+                    "The QR algorithm did not converge: ${i + 1} of $n eigenvalues were not found in $maxSweeps sweeps."
+                )
             }
-
-            kdefl++
-
-            val kExceptionalShift = 10
-            val dat1 = 0.75f
-            var s: Float
-            var t: ComplexFloat
-            var u: ComplexFloat
-
-            when {
-                kdefl % (2 * kExceptionalShift) == 0 -> {
-                    s = dat1 * abs(a[i, i - 1].re)
-                    t = a[i, i] + s
-                }
-                kdefl % kExceptionalShift == 0 -> {
-                    s = dat1 * abs(a[l + 1, l].re)
-                    t = a[l, l] + s
-                }
-                else -> {
-                    t = a[i, i]
-                    u = csqrt(a[i - 1, i]) * csqrt(a[i, i - 1])
-                    s = absL1(u)
-                    if (s != 0f) {
-                        val x = (a[i - 1, i - 1] - t) * 0.5f
-                        val sx = absL1(x)
-                        s = max(s, absL1(x))
-                        var y = csqrt((x / s) * (x / s) + (u / s) * (u / s)) * s
-                        if (sx > 0.0 && ((x.re / sx) * y.re + (x.im / sx) * y.im) < 0.0) {
-                            y = -y
-                        }
-                        t -= u * (u / (x + y))
-                    }
-                }
-            }
-
-            // Look for two consecutive small subdiagonal elements
-            var h11: ComplexFloat
-            var h11s: ComplexFloat
-            var h22: ComplexFloat
-            var h21: ComplexFloat
-
-            val m = run {
-                for (m in i - 1 downTo l) {
-                    h11 = a[m, m]
-                    h22 = a[m + 1, m + 1]
-                    h11s = h11 - t
-                    h21 = a[m + 1, m].re.toComplexFloat()
-                    s = absL1(h11s) + h21.abs()
-                    h11s /= s
-                    h21 /= s
-                    v[0] = h11s
-                    v[1] = h21
-                    if (m > l) {
-                        val h10 = a[m, m - 1]
-
-                        if (h10.abs() * h21.abs() <= ulp * (absL1(h11s) * (absL1(h11) + absL1(h22)))) {
-                            return@run m
-                        }
-                    }
-                }
-                return@run l
-            }
-
-            // single-shift qr step
-            for (k in m until i) {
-                if (k > m) {
-                    v[0] = a[k, k - 1]
-                    v[1] = a[k + 1, k - 1]
-                }
-
-                val (v1, t1) = computeHouseholderReflectorInplace(2, v[0], v[1 until  2] as D1Array<ComplexFloat>)
-                v[0] = v1
-
-                if (k > m) {
-                    a[k, k - 1] = v[0]
-                    a[k + 1, k - 1] = ComplexFloat.zero
-                }
-
-                val v2 = v[1]
-                val t2 = (t1 * v2).re
-
-                for (j in k until n) {
-                    val sum = t1.conjugate() * a[k, j] + a[k + 1, j] * t2
-                    a[k, j] -= sum
-                    a[k + 1, j] = a[k + 1, j] - sum * v2
-                }
-
-                for (j in 0 until min(k + 2, i) + 1) {
-                    val sum = t1 * a[j, k] + a[j, k + 1] * t2
-                    a[j, k] -= sum
-                    a[j, k + 1] -= sum * v2.conjugate()
-                }
-
-                for (j in 0 until n) {
-                    val sum = t1 * z[j, k] + z[j, k + 1] * t2
-                    z[j, k] -= sum
-                    z[j, k + 1] -= sum * v2.conjugate()
-                }
-
-                if (k == m && m > l) {
-                    var temp = ComplexFloat.one - t1
-                    temp /= temp.abs()
-                    a[m + 1, m] = a[m + 1, m] * temp.conjugate()
-                    if (m + 2 < i) {
-                        a[m + 2, m + 1] *= temp
-                    }
-                    for (j in m..i) {
-                        if (j != m + 1) {
-                            if (n > j + 1) {
-                                (a[j, (j + 1) until n] as D1Array<ComplexFloat>) *= temp
-                            }
-                            a[0 until j, j] as D1Array<ComplexFloat> *= temp.conjugate()
-                            z[0 until n, j] as D1Array<ComplexFloat> *= temp.conjugate()
-                        }
-                    }
-                }
-            }
-
-            // Ensure that h[i, i - 1] is real
-            var temp = a[i, i - 1]
-            if (temp.im != 0f) {
-                val rtemp = temp.abs().toComplexFloat()
-                a[i, i - 1] = rtemp
-                temp /= rtemp
-                if (n > i + 1) {
-                    a[i, (i + 1) until n] as D1Array<ComplexFloat> *= temp.conjugate()
-                }
-                a[0 until i, i] as D1Array<ComplexFloat> *= temp
-                z[0 until n, i] as D1Array<ComplexFloat> *= temp
-            }
+            val shift = shift(re, im, l, i, sweep)
+            qrSweep(re, im, zRe, zIm, l, i, shift.re, shift.im)
         }
-        if (failedToConverge) {
-            throw ArithmeticException("failed to converge with trialsNumber = $trialsNumber")
-        }
-        kdefl = 0
-        i = l - 1
+        values[2 * i] = re[i][i]
+        values[2 * i + 1] = im[i][i]
     }
-
-    return Pair(a, z)
+    return values
 }
 
-private fun qrShiftedDouble(
-    a: MultiArray<ComplexDouble, D2>, trialsNumber: Int = 30
-): Pair<D2Array<ComplexDouble>, D2Array<ComplexDouble>> {
-    val (n, _) = a.shape
-    val z = mk.identity<ComplexDouble>(a.shape[0])
-    val v = mk.zeros<ComplexDouble>(2)
-
-    a as D2Array<ComplexDouble>
-
-    for (i in 1 until n) {
-        if (a[i, i - 1].im != 0.0) {
-            var sc = a[i, i - 1] / absL1(a[i, i - 1])
-            sc = sc.conjugate() / sc.abs()
-            a[i, i - 1] = a[i, i - 1].abs().toComplexDouble()
-            (a[i, i until n] as D1Array<ComplexDouble>) *= sc
-            (a[0 until min(n, i + 2), i] as D1Array<ComplexDouble>) *= sc.conjugate()
-            (z[0 until n, i] as D1Array<ComplexDouble>) *= sc.conjugate()
-        }
-    }
-
-    val ulp = 1e-16
-    val smlnum = (1e-300) * (n / ulp)
-
-    val itmax = trialsNumber * max(10, n)
-    var kdefl = 0
-
-    var i = n - 1
-
-    while (i >= 0) {
-
-        var l = 0
-
-        var failedToConverge = true
-
-        for (iteration in 0 until itmax) { // Look for a single small subdiagonal element
-
-            l = run {
-                for (k in i downTo l + 1) {
-                    if (absL1(a[k, k - 1]) < smlnum) {
-                        return@run k
-                    }
-
-                    var tst = absL1(a[k - 1, k - 1]) + absL1(a[k, k])
-
-                    if (tst == 0.0) {
-                        if (k >= 2) {
-                            tst += abs(a[k - 1, k - 2].re)
-                        }
-                        if (k + 2 <= n) {
-                            tst += abs(a[k + 1, k].re)
-                        }
-                    }
-
-                    if (abs(a[k, k - 1].re) <= ulp * tst) {
-                        // The following is a conservative small subdiagonal
-                        // deflation criterion due to Ahues & Tisseur (LAWN 122,
-                        // 1997). It has better mathematical foundation and
-                        // improves accuracy in some examples.
-                        val ab = max(absL1(a[k, k - 1]), absL1(a[k - 1, k]))
-                        val ba = min(absL1(a[k, k - 1]), absL1(a[k - 1, k]))
-                        val aa = max(absL1(a[k, k]), absL1(a[k - 1, k - 1] - a[k, k]))
-                        val bb = min(absL1(a[k, k]), absL1(a[k - 1, k - 1] - a[k, k]))
-
-                        val s = aa + ab
-                        if (ba * (ab / s) <= max(smlnum, ulp * (bb * (aa / s)))) {
-                            return@run k
-                        }
-                    }
-                }
-
-                return@run l
-            }
-
-            if (l > 0) {
-                a[l, l - 1] = ComplexDouble.zero
-            }
-
-            if (l >= i) {
-                failedToConverge = false
-                break
-            }
-
-            kdefl++
-
-            val kExceptionalShift = 10
-            val dat1 = 0.75
-            var s: Double
-            var t: ComplexDouble
-            var u: ComplexDouble
-
-            when {
-                kdefl % (2 * kExceptionalShift) == 0 -> {
-                    s = dat1 * abs(a[i, i - 1].re)
-                    t = a[i, i] + s
-                }
-                kdefl % kExceptionalShift == 0 -> {
-                    s = dat1 * abs(a[l + 1, l].re)
-                    t = a[l, l] + s
-                }
-                else -> {
-                    t = a[i, i]
-                    u = csqrt(a[i - 1, i]) * csqrt(a[i, i - 1])
-                    s = absL1(u)
-                    if (s != 0.0) {
-                        val x = (a[i - 1, i - 1] - t) * 0.5
-                        val sx = absL1(x)
-                        s = max(s, absL1(x))
-                        var y = csqrt((x / s) * (x / s) + (u / s) * (u / s)) * s
-                        if (sx > 0.0 && ((x.re / sx) * y.re + (x.im / sx) * y.im) < 0.0) {
-                            y = -y
-                        }
-                        t -= u * (u / (x + y))
-                    }
-                }
-            }
-
-            // Look for two consecutive small subdiagonal elements
-            var h11: ComplexDouble
-            var h11s: ComplexDouble
-            var h22: ComplexDouble
-            var h21: ComplexDouble
-
-            val m = run {
-                for (m in i - 1 downTo l) {
-                    h11 = a[m, m]
-                    h22 = a[m + 1, m + 1]
-                    h11s = h11 - t
-                    h21 = a[m + 1, m].re.toComplexDouble()
-                    s = absL1(h11s) + h21.abs()
-                    h11s /= s
-                    h21 /= s
-                    v[0] = h11s
-                    v[1] = h21
-                    if (m > l) {
-                        val h10 = a[m, m - 1]
-
-                        if (h10.abs() * h21.abs() <= ulp * (absL1(h11s) * (absL1(h11) + absL1(h22)))) {
-                            return@run m
-                        }
-                    }
-                }
-                return@run l
-            }
-
-            // single-shift qr step
-            for (k in m until i) {
-                if (k > m) {
-                    v[0] = a[k, k - 1]
-                    v[1] = a[k + 1, k - 1]
-                }
-
-                val (v1, t1) = computeHouseholderReflectorInplace(2, v[0], v[1 until 2] as D1Array<ComplexDouble>)
-                v[0] = v1
-
-                if (k > m) {
-                    a[k, k - 1] = v[0]
-                    a[k + 1, k - 1] = ComplexDouble.zero
-                }
-
-                val v2 = v[1]
-                val t2 = (t1 * v2).re
-
-                for (j in k until n) {
-                    val sum = t1.conjugate() * a[k, j] + a[k + 1, j] * t2
-                    a[k, j] -= sum
-                    a[k + 1, j] = a[k + 1, j] - sum * v2
-                }
-
-                for (j in 0 until min(k + 2, i) + 1) {
-                    val sum = t1 * a[j, k] + a[j, k + 1] * t2
-                    a[j, k] -= sum
-                    a[j, k + 1] -= sum * v2.conjugate()
-                }
-
-                for (j in 0 until n) {
-                    val sum = t1 * z[j, k] + z[j, k + 1] * t2
-                    z[j, k] -= sum
-                    z[j, k + 1] -= sum * v2.conjugate()
-                }
-
-                if (k == m && m > l) {
-                    var temp = ComplexFloat.one - t1
-                    temp /= temp.abs()
-                    a[m + 1, m] = a[m + 1, m] * temp.conjugate()
-                    if (m + 2 < i) {
-                        a[m + 2, m + 1] *= temp
-                    }
-                    for (j in m..i) {
-                        if (j != m + 1) {
-                            if (n > j + 1) {
-                                (a[j, (j + 1) until n] as D1Array<ComplexDouble>) *= temp
-                            }
-                            a[0 until j, j] as D1Array<ComplexDouble> *= temp.conjugate()
-                            z[0 until n, j] as D1Array<ComplexDouble> *= temp.conjugate()
-                        }
-                    }
-                }
-            }
-
-            // Ensure that h[i, i - 1] is real
-            var temp = a[i, i - 1]
-            if (temp.im != 0.0) {
-                val rtemp = temp.abs().toComplexDouble()
-                a[i, i - 1] = rtemp
-                temp /= rtemp
-                if (n > i + 1) {
-                    a[i, (i + 1) until n] as D1Array<ComplexDouble> *= temp.conjugate()
-                }
-                a[0 until i, i] as D1Array<ComplexDouble> *= temp
-                z[0 until n, i] as D1Array<ComplexDouble> *= temp
-            }
-        }
-        if (failedToConverge) {
-            throw ArithmeticException("failed to converge with trialsNumber = $trialsNumber")
-        }
-        kdefl = 0
-        i = l - 1
-    }
-
-    return Pair(a, z)
-}
-
-// return (beta, tau), mute x
-private fun computeHouseholderReflectorInplace(
-    n: Int, alpha: ComplexFloat, x: D1Array<ComplexFloat>
-): Pair<ComplexFloat, ComplexFloat> {
-    var tmp = alpha
-    if (n <= 0) {
-        return Pair(tmp, ComplexFloat.zero)
-    }
-    var xnorm = 0f
-    for (i in 0 until n - 1) {
-        xnorm += (x[i] * x[i].conjugate()).re
-    }
-    xnorm = sqrt(max(xnorm, 0f))
-    var alphr = alpha.re
-    var alphi = alpha.im
-
-    if (xnorm == 0f && alphi == 0f) {
-        return Pair(tmp, ComplexFloat.zero)
-    }
-
-    var beta = -signum(alphr) * sqrt(alphr * alphr + alphi * alphi + xnorm * xnorm)
-    val safemin = 2e-45f
-    val rsafemin = 1f / safemin
-
-    var knt = 0
-    while (abs(beta) < safemin) {
-        knt++
-        x[0 until (n - 1)] as D1Array<ComplexFloat> *= rsafemin.toComplexFloat()
-        beta *= rsafemin
-        alphi *= rsafemin
-        alphr *= safemin
-
-        if (abs(beta) < safemin && knt < 20) {
-            continue
-        }
-
-        xnorm = 0f
-        for (i in 0 until n - 1) {
-            xnorm += (x[i] * x[i].conjugate()).re
-        }
-        xnorm = sqrt(max(xnorm, 0f))
-        tmp = ComplexFloat(alphr, alphi)
-        beta = -signum(alphr) * sqrt(alphr * alphr + alphi * alphi + xnorm * xnorm)
-    }
-
-    val tau = ComplexFloat((beta - alphr) / beta, -alphi / beta)
-    tmp = 1.0.toComplexFloat() / (tmp - beta)
-
-    x[0 until (n - 1)] as D1Array<ComplexFloat> *= tmp
-    for (j in 1..knt) {
-        beta *= safemin
-    }
-
-
-    return Pair(beta.toComplexFloat(), tau)
-}
-
-private fun computeHouseholderReflectorInplace(
-    n: Int, alpha: ComplexDouble, x: D1Array<ComplexDouble>
-): Pair<ComplexDouble, ComplexDouble> {
-    var tmp = alpha
-    if (n <= 0) {
-        return Pair(tmp, ComplexDouble.zero)
-    }
-    var xnorm = 0.0
-    for (i in 0 until n - 1) {
-        xnorm += (x[i] * x[i].conjugate()).re
-    }
-    xnorm = sqrt(max(xnorm, 0.0))
-    var alphr = alpha.re
-    var alphi = alpha.im
-
-    if (xnorm == 0.0 && alphi == 0.0) {
-        return Pair(tmp, ComplexDouble.zero)
-    }
-
-    var beta = -signum(alphr) * sqrt(alphr * alphr + alphi * alphi + xnorm * xnorm)
-    val safemin = 2e-300
-    val rsafemin = 1.0 / safemin
-
-    var knt = 0
-    while (abs(beta) < safemin) {
-        knt++
-        x[0 until (n - 1)] as D1Array<ComplexDouble> *= rsafemin.toComplexDouble()
-        beta *= rsafemin
-        alphi *= rsafemin
-        alphr *= safemin
-
-        if (abs(beta) < safemin && knt < 20) {
-            continue
-        }
-
-        xnorm = 0.0
-        for (i in 0 until n - 1) {
-            xnorm += (x[i] * x[i].conjugate()).re
-        }
-        xnorm = sqrt(max(xnorm, 0.0))
-        tmp = ComplexDouble(alphr, alphi)
-        beta = -signum(alphr) * sqrt(alphr * alphr + alphi * alphi + xnorm * xnorm)
-    }
-
-    val tau = ComplexDouble((beta - alphr) / beta, -alphi / beta)
-    tmp = 1.0.toComplexDouble() / (tmp - beta)
-
-    x[0 until (n - 1)] as D1Array<ComplexDouble> *= tmp
-    for (j in 1..knt) {
-        beta *= safemin
-    }
-
-
-    return Pair(beta.toComplexDouble(), tau)
-}
-
-// complex number L1 norm
-private fun absL1(a: ComplexDouble): Double = abs(a.re) + abs(a.im)
-
-private fun absL1(a: ComplexFloat): Float = abs(a.re) + abs(a.im)
-
-/** sign of number
- *
- * differs from builtin sign:
- * signum(0) = 1
- * sign(0) = 0
+/**
+ * The last row `k` in `l + 1..i` whose subdiagonal element `h[k, k - 1]` is negligible, by the criterion of Ahues
+ * and Tisseur, or [l] if there is none.
  */
-internal fun signum(x: Float): Float = (if (x == 0f) 1f else sign(x))
+private fun splitRow(re: Array<DoubleArray>, im: Array<DoubleArray>, l: Int, i: Int, negligible: Double): Int {
+    for (k in i downTo l + 1) {
+        val below = abs(re[k][k - 1]) + abs(im[k][k - 1])
+        if (below <= negligible) return k
+        val last = abs(re[k][k]) + abs(im[k][k])
+        var neighbours = abs(re[k - 1][k - 1]) + abs(im[k - 1][k - 1]) + last
+        if (neighbours == 0.0) {
+            if (k >= 2) neighbours += abs(re[k - 1][k - 2])
+            if (k + 1 < re.size) neighbours += abs(re[k + 1][k])
+        }
+        if (abs(re[k][k - 1]) <= ULP * neighbours) {
+            val above = abs(re[k - 1][k]) + abs(im[k - 1][k])
+            val difference = abs(re[k - 1][k - 1] - re[k][k]) + abs(im[k - 1][k - 1] - im[k][k])
+            val ab = max(below, above)
+            val ba = min(below, above)
+            val aa = max(last, difference)
+            val bb = min(last, difference)
+            val s = aa + ab
+            if (ba * (ab / s) <= max(negligible, ULP * (bb * (aa / s)))) return k
+        }
+    }
+    return l
+}
 
-internal fun signum(x: Double): Double = (if (x == 0.0) 1.0 else sign(x))
+/**
+ * The shift of the given [sweep] for the block `l..i`: Wilkinson's, the eigenvalue of the trailing 2×2 block that
+ * is closer to `h[i, i]`, and an exceptional one on every tenth sweep without a new eigenvalue.
+ */
+private fun shift(re: Array<DoubleArray>, im: Array<DoubleArray>, l: Int, i: Int, sweep: Int): ComplexDouble {
+    val last = ComplexDouble(re[i][i], im[i][i])
+    if (sweep % 20 == 0) return last + 0.75 * abs(re[i][i - 1])
+    if (sweep % 10 == 0) return ComplexDouble(re[l][l], im[l][l]) + 0.75 * abs(re[l + 1][l])
+
+    val u = sqrt(ComplexDouble(re[i - 1][i], im[i - 1][i])) * sqrt(ComplexDouble(re[i][i - 1], im[i][i - 1]))
+    val uNorm = abs(u.re) + abs(u.im)
+    if (uNorm == 0.0) return last
+    val x = (ComplexDouble(re[i - 1][i - 1], im[i - 1][i - 1]) - last) * 0.5
+    val xNorm = abs(x.re) + abs(x.im)
+    val s = max(uNorm, xNorm)
+    var y = sqrt((x / s) * (x / s) + (u / s) * (u / s)) * s
+    if (xNorm > 0.0 && (x.re / xNorm) * y.re + (x.im / xNorm) * y.im < 0.0) y = -y
+    return last - u * (u / (x + y))
+}
+
+/**
+ * One QR sweep with the shift [shiftRe] + i·[shiftIm] over the block `l..i`. Without z it transforms the block
+ * alone, with z the rows and the columns of the whole h that cross the block.
+ */
+private fun qrSweep(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, zRe: Array<DoubleArray>?, zIm: Array<DoubleArray>?,
+    l: Int, i: Int, shiftRe: Double, shiftIm: Double
+) {
+    val schur = zRe != null && zIm != null
+    val first = if (schur) 0 else l
+    val last = if (schur) re.size - 1 else i
+
+    // The sweep starts at the last row m above which two small subdiagonal elements in a row cut the block;
+    // (v1, v2) is the first column of (h - shift·I) there, scaled.
+    var m = i - 1
+    var v1Re: Double
+    var v1Im: Double
+    var v2Re: Double
+    var v2Im = 0.0
+    while (true) {
+        val shiftedRe = re[m][m] - shiftRe
+        val shiftedIm = im[m][m] - shiftIm
+        val below = re[m + 1][m]
+        val scale = abs(shiftedRe) + abs(shiftedIm) + abs(below)
+        v1Re = shiftedRe / scale
+        v1Im = shiftedIm / scale
+        v2Re = below / scale
+        if (m == l) break
+        val neighbours = abs(re[m][m]) + abs(im[m][m]) + abs(re[m + 1][m + 1]) + abs(im[m + 1][m + 1])
+        if (abs(re[m][m - 1]) * abs(v2Re) <= ULP * ((abs(v1Re) + abs(v1Im)) * neighbours)) break
+        m--
+    }
+
+    for (k in m until i) {
+        // The reflector G = I - t1·v·vᴴ, v = (1, v2), with Gᴴ·(v1, v2) = (beta, 0): it starts the bulge in row m
+        // and moves it one row down in each row after.
+        if (k > m) {
+            v1Re = re[k][k - 1]
+            v1Im = im[k][k - 1]
+            v2Re = re[k + 1][k - 1]
+            v2Im = im[k + 1][k - 1]
+        }
+        var t1Re = 0.0
+        var t1Im = 0.0
+        val tail = hypot(v2Re, v2Im)
+        if (tail != 0.0 || v1Im != 0.0) {
+            val beta = -hypot(hypot(v1Re, v1Im), tail).withSign(v1Re)
+            t1Re = (beta - v1Re) / beta
+            t1Im = -v1Im / beta
+            val ratio = v1Im / (v1Re - beta)
+            val denominator = v1Re - beta + v1Im * ratio
+            val x = (v2Re + v2Im * ratio) / denominator
+            v2Im = (v2Im - v2Re * ratio) / denominator
+            v2Re = x
+            v1Re = beta
+            v1Im = 0.0
+        }
+        if (k > m) {
+            re[k][k - 1] = v1Re
+            im[k][k - 1] = v1Im
+            re[k + 1][k - 1] = 0.0
+            im[k + 1][k - 1] = 0.0
+        }
+        val t2 = t1Re * v2Re - t1Im * v2Im
+
+        // Gᴴ·h on the rows k and k + 1
+        val upperRe = re[k]
+        val upperIm = im[k]
+        val lowerRe = re[k + 1]
+        val lowerIm = im[k + 1]
+        for (j in k..last) {
+            val xRe = upperRe[j]
+            val xIm = upperIm[j]
+            val yRe = lowerRe[j]
+            val yIm = lowerIm[j]
+            val sumRe = t1Re * xRe + t1Im * xIm + t2 * yRe
+            val sumIm = t1Re * xIm - t1Im * xRe + t2 * yIm
+            upperRe[j] = xRe - sumRe
+            upperIm[j] = xIm - sumIm
+            lowerRe[j] = yRe - (sumRe * v2Re - sumIm * v2Im)
+            lowerIm[j] = yIm - (sumRe * v2Im + sumIm * v2Re)
+        }
+        // h·G and z·G on the columns k and k + 1
+        reflectColumns(re, im, first, min(k + 2, i), k, t1Re, t1Im, t2, v2Re, v2Im)
+        if (schur) reflectColumns(zRe, zIm, 0, zRe.size - 1, k, t1Re, t1Im, t2, v2Re, v2Im)
+
+        if (k == m && m > l) {
+            // A sweep that starts below row l leaves h[m, m - 1] complex: a diagonal similarity makes it real.
+            val norm = hypot(1.0 - t1Re, t1Im)
+            val phaseRe = (1.0 - t1Re) / norm
+            val phaseIm = -t1Im / norm
+            scale(re, im, m + 1, m, phaseRe, -phaseIm)
+            if (m + 2 <= i) scale(re, im, m + 2, m + 1, phaseRe, phaseIm)
+            for (j in m..i) {
+                if (j == m + 1) continue
+                scaleRow(re, im, j, j + 1, last + 1, phaseRe, phaseIm)
+                scaleColumn(re, im, j, first, j, phaseRe, -phaseIm)
+                if (schur) scaleColumn(zRe, zIm, j, 0, zRe.size, phaseRe, -phaseIm)
+            }
+        }
+    }
+
+    if (im[i][i - 1] != 0.0) {
+        val norm = hypot(re[i][i - 1], im[i][i - 1])
+        val phaseRe = re[i][i - 1] / norm
+        val phaseIm = im[i][i - 1] / norm
+        re[i][i - 1] = norm
+        im[i][i - 1] = 0.0
+        scaleRow(re, im, i, i + 1, last + 1, phaseRe, -phaseIm)
+        scaleColumn(re, im, i, first, i, phaseRe, phaseIm)
+        if (schur) scaleColumn(zRe, zIm, i, 0, zRe.size, phaseRe, phaseIm)
+    }
+}
+
+/**
+ * Multiplies the rows [from]..[to] of the matrix by the reflector G = I - t1·v·vᴴ, v = (1, v2), of the columns [k]
+ * and [k] + 1 from the right; [t2] is t1·v2.
+ */
+private fun reflectColumns(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, from: Int, to: Int, k: Int,
+    t1Re: Double, t1Im: Double, t2: Double, v2Re: Double, v2Im: Double
+) {
+    for (j in from..to) {
+        val rowRe = re[j]
+        val rowIm = im[j]
+        val sumRe = t1Re * rowRe[k] - t1Im * rowIm[k] + t2 * rowRe[k + 1]
+        val sumIm = t1Re * rowIm[k] + t1Im * rowRe[k] + t2 * rowIm[k + 1]
+        rowRe[k] -= sumRe
+        rowIm[k] -= sumIm
+        rowRe[k + 1] -= sumRe * v2Re + sumIm * v2Im
+        rowIm[k + 1] -= sumIm * v2Re - sumRe * v2Im
+    }
+}
+
+/** Multiplies `h[row, column]` by [factorRe] + i·[factorIm]. */
+private fun scale(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, row: Int, column: Int, factorRe: Double, factorIm: Double
+) {
+    val x = re[row][column]
+    val y = im[row][column]
+    re[row][column] = x * factorRe - y * factorIm
+    im[row][column] = x * factorIm + y * factorRe
+}
+
+private fun scaleRow(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, row: Int, from: Int, until: Int, factorRe: Double, factorIm: Double
+) {
+    for (column in from until until) scale(re, im, row, column, factorRe, factorIm)
+}
+
+private fun scaleColumn(
+    re: Array<DoubleArray>, im: Array<DoubleArray>, column: Int, from: Int, until: Int,
+    factorRe: Double, factorIm: Double
+) {
+    for (row in from until until) scale(re, im, row, column, factorRe, factorIm)
+}
+
+/** The square root with a non-negative real part. */
+private fun sqrt(z: ComplexDouble): ComplexDouble {
+    if (z.re == 0.0 && z.im == 0.0) return ComplexDouble.zero
+    val t = sqrt((abs(z.re) + hypot(z.re, z.im)) / 2)
+    return if (z.re >= 0.0) ComplexDouble(t, z.im / (2 * t)) else ComplexDouble(abs(z.im) / (2 * t), t.withSign(z.im))
+}

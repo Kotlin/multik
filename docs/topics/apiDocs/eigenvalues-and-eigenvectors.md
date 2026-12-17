@@ -104,8 +104,10 @@ val eigenvalues = mk.linalg.eigVals(a)
 
 * Eigenvalue results are always **complex** (`ComplexDouble` or `ComplexFloat`), even for symmetric matrices
   where all eigenvalues are real. Access the real part with `.re` and imaginary part with `.im`.
-* The input matrix must be **square**. Non-square matrices will cause an error.
-* The pure Kotlin engine does **not** support `eig` or `eigVals` — use the OpenBLAS or default engine.
+* The input matrix must be **square** and free of `NaN`; otherwise both functions throw `IllegalArgumentException`.
+* Eigenvalues come in **no particular order**, and the order may differ between engines — sort them before comparing.
+* The pure Kotlin engine implements only `eigVals`; its `eig` throws `UnsupportedOperationException`. `eig` needs
+  the OpenBLAS engine, which the default engine uses on JVM, Android, and desktop Native.
 
 <seealso style="cards">
 <category ref="api-docs">

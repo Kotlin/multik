@@ -13,6 +13,7 @@ import kotlin.jvm.JvmName
  *
  * @param mat a square, non-singular float matrix.
  * @return a new [NDArray] containing the inverse matrix, same shape as [mat].
+ * @throws ArithmeticException if [mat] is singular: a pivot of its LU factorization is exactly zero.
  * @see [solve] for solving linear systems (preferred over explicit inversion).
  */
 @JvmName("invF")
@@ -32,6 +33,7 @@ public fun LinAlg.inv(mat: MultiArray<Float, D2>): NDArray<Float, D2> = this.lin
  *
  * @param mat a square, non-singular numeric matrix.
  * @return a new [NDArray] of [Double] containing the inverse matrix, same shape as [mat].
+ * @throws ArithmeticException if [mat] is singular: a pivot of its LU factorization is exactly zero.
  * @see [solve] for solving linear systems (preferred over explicit inversion).
  */
 @JvmName("invD")
@@ -44,6 +46,7 @@ public fun <T : Number> LinAlg.inv(mat: MultiArray<T, D2>): NDArray<Double, D2> 
  *
  * @param mat a square, non-singular complex matrix.
  * @return a new [NDArray] containing the inverse matrix, same shape as [mat].
+ * @throws ArithmeticException if [mat] is singular: a pivot of its LU factorization is exactly zero.
  * @see [solve] for solving linear systems (preferred over explicit inversion).
  */
 @JvmName("invC")

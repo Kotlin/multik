@@ -33,6 +33,7 @@ public interface LinAlgEx {
      *
      * @param mat a square, non-singular matrix.
      * @return the inverse matrix as [NDArray] of [Double].
+     * @throws ArithmeticException if [mat] is singular: a pivot of its LU factorization is exactly zero.
      */
     public fun <T : Number> inv(mat: MultiArray<T, D2>): NDArray<Double, D2>
 
@@ -41,6 +42,7 @@ public interface LinAlgEx {
      *
      * @param mat a square, non-singular float matrix.
      * @return the inverse matrix as [NDArray] of [Float].
+     * @throws ArithmeticException if [mat] is singular: a pivot of its LU factorization is exactly zero.
      */
     public fun invF(mat: MultiArray<Float, D2>): NDArray<Float, D2>
 
@@ -49,6 +51,7 @@ public interface LinAlgEx {
      *
      * @param mat a square, non-singular complex matrix.
      * @return the inverse matrix.
+     * @throws ArithmeticException if [mat] is singular: a pivot of its LU factorization is exactly zero.
      */
     public fun <T : Complex> invC(mat: MultiArray<T, D2>): NDArray<T, D2>
 
@@ -60,6 +63,7 @@ public interface LinAlgEx {
      * @param a the coefficient matrix (square, non-singular).
      * @param b the right-hand side — a vector ([D1]) or matrix ([D2]).
      * @return the solution **x** as [NDArray] of [Double].
+     * @throws ArithmeticException if [a] is singular: a pivot of its LU factorization is exactly zero.
      */
     public fun <T : Number, D : Dim2> solve(a: MultiArray<T, D2>, b: MultiArray<T, D>): NDArray<Double, D>
 
@@ -69,6 +73,7 @@ public interface LinAlgEx {
      * @param a the coefficient matrix (square, non-singular).
      * @param b the right-hand side — a vector ([D1]) or matrix ([D2]).
      * @return the solution **x** as [NDArray] of [Float].
+     * @throws ArithmeticException if [a] is singular: a pivot of its LU factorization is exactly zero.
      */
     public fun <D : Dim2> solveF(a: MultiArray<Float, D2>, b: MultiArray<Float, D>): NDArray<Float, D>
 
@@ -78,6 +83,7 @@ public interface LinAlgEx {
      * @param a the coefficient matrix (square, non-singular).
      * @param b the right-hand side — a vector ([D1]) or matrix ([D2]).
      * @return the solution **x**.
+     * @throws ArithmeticException if [a] is singular: a pivot of its LU factorization is exactly zero.
      */
     public fun <T : Complex, D : Dim2> solveC(a: MultiArray<T, D2>, b: MultiArray<T, D>): NDArray<T, D>
 
@@ -139,7 +145,7 @@ public interface LinAlgEx {
     // ---- PLU decomposition ----
 
     /**
-     * Computes the PLU decomposition of a numeric matrix such that **P * A = L * U**.
+     * Computes the PLU decomposition of a numeric matrix such that **A = P * L * U**.
      *
      * @param mat the input matrix.
      * @return a [Triple] of (P, L, U) as double-precision [D2Array]s.

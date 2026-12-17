@@ -2,6 +2,7 @@ package samples.docs.apiDocs
 
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
+import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.all
@@ -70,6 +71,7 @@ import org.jetbrains.kotlinx.multik.ndarray.operations.scan
 import org.jetbrains.kotlinx.multik.ndarray.operations.scanIndexed
 import org.jetbrains.kotlinx.multik.ndarray.operations.scanMultiIndexed
 import org.jetbrains.kotlinx.multik.ndarray.operations.sorted
+import org.jetbrains.kotlinx.multik.ndarray.operations.sum
 import org.jetbrains.kotlinx.multik.ndarray.operations.times
 import org.jetbrains.kotlinx.multik.ndarray.operations.timesAssign
 import org.jetbrains.kotlinx.multik.ndarray.operations.toArray
@@ -398,6 +400,14 @@ class ArrayOperations {
 //        b.sum()                      // 7.0
 //        // SampleEnd
 //    }
+
+    @Test
+    fun sum_complex_example() {
+        // SampleStart
+        val c = mk.ndarray(mk[ComplexDouble(1.0, 2.0), ComplexDouble(3.0, -1.0)])
+        c.sum() // 4.0+(1.0)i
+        // SampleEnd
+    }
 
     @Test
     fun average_example() {

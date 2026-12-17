@@ -61,7 +61,7 @@ internal object NativeMathEx : MathEx {
 
     private fun <T : Number, D : Dimension> mathOperationD(
         a: MultiArray<T, D>,
-        function: (arr: DoubleArray, size: Int) -> Boolean
+        function: (arr: DoubleArray, size: Int) -> Unit
     ): NDArray<Double, D> {
         val ret = a.toType<T, Double, D>(CopyStrategy.MEANINGFUL)
         val data = ret.data.getDoubleArray()
@@ -72,7 +72,7 @@ internal object NativeMathEx : MathEx {
 
     private fun <D : Dimension> mathOperationF(
         a: MultiArray<Float, D>,
-        function: (arr: FloatArray, size: Int) -> Boolean
+        function: (arr: FloatArray, size: Int) -> Unit
     ): NDArray<Float, D> {
         val ret = a.deepCopy() as NDArray<Float, D>
         val data = ret.data.getFloatArray()
@@ -83,7 +83,7 @@ internal object NativeMathEx : MathEx {
 
     private fun <D : Dimension> mathOperationCF(
         a: MultiArray<ComplexFloat, D>,
-        function: (arr: FloatArray, size: Int) -> Boolean
+        function: (arr: FloatArray, size: Int) -> Unit
     ): NDArray<ComplexFloat, D> {
         val ret = a.deepCopy() as NDArray<ComplexFloat, D>
         val data = ret.data.getFloatArray()
@@ -94,7 +94,7 @@ internal object NativeMathEx : MathEx {
 
     private fun <D : Dimension> mathOperationCD(
         a: MultiArray<ComplexDouble, D>,
-        function: (arr: DoubleArray, size: Int) -> Boolean
+        function: (arr: DoubleArray, size: Int) -> Unit
     ): NDArray<ComplexDouble, D> {
         val ret = a.deepCopy() as NDArray<ComplexDouble, D>
         val data = ret.data.getDoubleArray()

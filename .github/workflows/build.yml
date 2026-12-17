@@ -20,6 +20,7 @@ jobs:
   build-and-test:
     name: Build & Test
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -53,10 +54,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: multik-openblas/build/cmake-build
-          key: openblas-${{ runner.os }}-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt', 'multik-openblas/multik_jni/src/**') }}
-          restore-keys: |
-            openblas-${{ runner.os }}-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt') }}
-            openblas-${{ runner.os }}-
+          key: openblas-${{ runner.os }}-${{ hashFiles('multik-openblas/multik_jni/CMakeLists.txt') }}
 
       - name: Build OpenBLAS native library
         if: steps.changes.outputs.openblas == 'true' || github.event_name == 'workflow_dispatch'

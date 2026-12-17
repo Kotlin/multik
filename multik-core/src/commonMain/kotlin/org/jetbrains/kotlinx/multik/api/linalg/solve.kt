@@ -16,6 +16,7 @@ import kotlin.jvm.JvmName
  * @param a the coefficient matrix (n × n).
  * @param b the right-hand side — a vector of length n or a matrix (n × m).
  * @return the solution **x** as [NDArray] of [Float].
+ * @throws ArithmeticException if [a] is singular: a pivot of its LU factorization is exactly zero.
  * @see [inv] for computing the matrix inverse directly.
  */
 @JvmName("solveF")
@@ -36,6 +37,7 @@ public fun <D : Dim2> LinAlg.solve(a: MultiArray<Float, D2>, b: MultiArray<Float
  * @param a the coefficient matrix (n × n).
  * @param b the right-hand side — a vector of length n or a matrix (n × m).
  * @return the solution **x** as [NDArray] of [Double].
+ * @throws ArithmeticException if [a] is singular: a pivot of its LU factorization is exactly zero.
  * @see [inv] for computing the matrix inverse directly.
  */
 @JvmName("solveD")
@@ -50,6 +52,7 @@ public fun <T : Number, D : Dim2> LinAlg.solve(a: MultiArray<T, D2>, b: MultiArr
  * @param a the coefficient matrix (n × n).
  * @param b the right-hand side — a vector of length n or a matrix (n × m).
  * @return the solution **x**.
+ * @throws ArithmeticException if [a] is singular: a pivot of its LU factorization is exactly zero.
  * @see [inv] for computing the matrix inverse directly.
  */
 @JvmName("solveC")
