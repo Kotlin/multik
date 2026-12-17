@@ -7,12 +7,14 @@ on:
       - 'multik-openblas/multik_jni/**'
       - 'multik-openblas/cinterop/**'
       - 'buildSrc/src/main/kotlin/multik.cmake-build.gradle.kts'
+      - '.github/workflows/build-native.yml'
   pull_request:
     branches: [ develop ]
     paths:
       - 'multik-openblas/multik_jni/**'
       - 'multik-openblas/cinterop/**'
       - 'buildSrc/src/main/kotlin/multik.cmake-build.gradle.kts'
+      - '.github/workflows/build-native.yml'
   workflow_dispatch:
     inputs:
       platform:
@@ -85,6 +87,7 @@ jobs:
           name: native-linuxX64
           path: |
             build/cmake-build/libmultik_jni-*
+            build/cmake-build/libmultik_gfortran_runtime.a
             build/cmake-build/openblas-install/include/
             build/cmake-build/openblas-install/lib/libopenblas.a
           retention-days: 90
@@ -144,6 +147,7 @@ jobs:
           name: native-macosArm64
           path: |
             build/cmake-build/libmultik_jni-*
+            build/cmake-build/libmultik_gfortran_runtime.a
             build/cmake-build/openblas-install/include/
             build/cmake-build/openblas-install/lib/libopenblas.a
           retention-days: 90
@@ -208,6 +212,7 @@ jobs:
           name: native-mingwX64
           path: |
             build/cmake-build/libmultik_jni-*
+            build/cmake-build/libmultik_gfortran_runtime.a
             build/cmake-build/openblas-install/include/
             build/cmake-build/openblas-install/lib/
             build/cmake-build/openblas-install/bin/libopenblas.dll
