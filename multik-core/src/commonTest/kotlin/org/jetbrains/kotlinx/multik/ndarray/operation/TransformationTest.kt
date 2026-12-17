@@ -2,6 +2,7 @@ package org.jetbrains.kotlinx.multik.ndarray.operation
 
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
+import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.clip
 import org.jetbrains.kotlinx.multik.ndarray.operations.toList
 import kotlin.random.Random
@@ -52,6 +53,20 @@ class TransformationTest {
         val min = 1.toByte()
         val expected = ByteArray(60) { min }
         assertContentEquals(expected.toList(), a.clip(min, min).toList())
+    }
+
+    @Test
+    fun clipRowViewRespectsOffset() {
+        // Row view a[1] has a non-zero offset; clip must read its elements, not data[0..2].
+        val a = mk.ndarray(mk[mk[1, 2, 3], mk[4, 5, 6]])
+        assertContentEquals(listOf(4, 5, 6), a[1].clip(0, 10).toList())
+    }
+
+    @Test
+    fun clipTransposedViewRespectsStrides() {
+        // A transposed view has non-default strides; clip must follow them.
+        val a = mk.ndarray(mk[mk[1, 2, 3], mk[4, 5, 6]])
+        assertContentEquals(listOf(1, 4, 2, 5, 3, 6), a.transpose().clip(0, 10).toList())
     }
 
     @Test

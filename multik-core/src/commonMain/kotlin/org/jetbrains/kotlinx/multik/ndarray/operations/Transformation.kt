@@ -373,9 +373,10 @@ public fun <T, D : Dimension> MultiArray<T, D>.clip(min: T, max: T): NDArray<T, 
     require(min <= max) {
         "min value for clipping should be lower than or equal to the [max] value"
     }
-    val clippedData = initMemoryView(size, dtype) { index ->
-        val e = data[index]
-        if (e < min) min else if (e > max) max else e
+    val clippedData = initMemoryView<T>(size, dtype)
+    var index = 0
+    for (e in this) {
+        clippedData[index++] = if (e < min) min else if (e > max) max else e
     }
     return NDArray(data = clippedData, shape = shape.copyOf(), dim = dim)
 }
