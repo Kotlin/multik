@@ -65,7 +65,6 @@ public fun <T : Complex> LinAlg.eig(mat: MultiArray<T, D2>): Pair<D1Array<T>, D2
  * Computes only the eigenvalues of a float matrix (without eigenvectors).
  *
  * The input [mat] must be square. More efficient than [eig] when eigenvectors are not needed.
- * Not supported by the pure Kotlin engine — use the OpenBLAS or default engine.
  *
  * @param mat a square float matrix.
  * @return a [D1Array] of [ComplexFloat] eigenvalues.
@@ -79,7 +78,6 @@ public fun LinAlg.eigVals(mat: MultiArray<Float, D2>): D1Array<ComplexFloat> = t
  *
  * The input [mat] must be square. Results are complex because eigenvalues of a real matrix
  * can be complex. More efficient than [eig] when eigenvectors are not needed.
- * Not supported by the pure Kotlin engine — use the OpenBLAS or default engine.
  *
  * ```
  * val a = mk.ndarray(mk[mk[2.0, 1.0], mk[1.0, 2.0]])
@@ -97,7 +95,6 @@ public fun <T : Number> LinAlg.eigVals(mat: MultiArray<T, D2>): D1Array<ComplexD
  * Computes only the eigenvalues of a complex matrix (without eigenvectors).
  *
  * The input [mat] must be square. More efficient than [eig] when eigenvectors are not needed.
- * Not supported by the pure Kotlin engine — use the OpenBLAS or default engine.
  *
  * @param mat a square complex matrix.
  * @return a [D1Array] of complex eigenvalues.

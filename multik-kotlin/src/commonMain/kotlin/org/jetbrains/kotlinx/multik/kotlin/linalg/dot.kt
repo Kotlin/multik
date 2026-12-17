@@ -1,12 +1,7 @@
-@file:Suppress("DuplicatedCode")
-
 package org.jetbrains.kotlinx.multik.kotlin.linalg
 
-import org.jetbrains.kotlinx.multik.ndarray.complex.Complex
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
-import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDoubleArray
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
-import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloatArray
 import org.jetbrains.kotlinx.multik.ndarray.data.D1
 import org.jetbrains.kotlinx.multik.ndarray.data.D1Array
 import org.jetbrains.kotlinx.multik.ndarray.data.D2
@@ -15,555 +10,416 @@ import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
 import org.jetbrains.kotlinx.multik.ndarray.data.initMemoryView
 
-
-//-------------------dotMM--------------------------
-internal fun <T : Number> dotMatrix(a: MultiArray<T, D2>, b: MultiArray<T, D2>): D2Array<T> =
-    dotMatrixCommon(a, b)
-
-internal fun <T : Complex> dotMatrixComplex(a: MultiArray<T, D2>, b: MultiArray<T, D2>): D2Array<T> =
-    dotMatrixCommon(a, b)
-
-private fun <T> dotMatrixCommon(a: MultiArray<T, D2>, b: MultiArray<T, D2>): D2Array<T> {
+internal fun <T> dotMatrix(a: MultiArray<T, D2>, b: MultiArray<T, D2>): D2Array<T> {
     requireDotShape(a.shape, b.shape)
-    val newShape = intArrayOf(a.shape[0], b.shape[1])
-    val size = newShape.reduce(Int::times)
-    val ret = D2Array<T>(initMemoryView(size, a.dtype), 0, newShape, dim = D2)
+    val (n, m) = a.shape
+    val p = b.shape[1]
+    val x = a.packed()
+    val y = b.packed()
+    val result = initMemoryView<T>(n * p, a.dtype)
     when (a.dtype) {
-        DataType.FloatDataType ->
-            dotMatrix(
-                a.data.getFloatArray(), a.offset, a.strides, b.data.getFloatArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getFloatArray(), ret.strides[0]
-            )
-        DataType.IntDataType ->
-            dotMatrix(
-                a.data.getIntArray(), a.offset, a.strides, b.data.getIntArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getIntArray(), ret.strides[0]
-            )
-        DataType.DoubleDataType ->
-            dotMatrix(
-                a.data.getDoubleArray(), a.offset, a.strides, b.data.getDoubleArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getDoubleArray(), ret.strides[0]
-            )
-        DataType.LongDataType ->
-            dotMatrix(
-                a.data.getLongArray(), a.offset, a.strides, b.data.getLongArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getLongArray(), ret.strides[0]
-            )
-        DataType.ComplexDoubleDataType ->
-            dotMatrixComplex(
-                a.data.getComplexDoubleArray(), a.offset, a.strides,
-                b.data.getComplexDoubleArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getComplexDoubleArray(), ret.strides[0]
-            )
+        DataType.ByteDataType -> {
+            val product = IntArray(n * p)
+            matMul(x.getByteArray().toIntArray(), y.getByteArray().toIntArray(), product, n, m, p)
+            val bytes = result.getByteArray()
+            for (i in bytes.indices) bytes[i] = product[i].toByte()
+        }
+        DataType.ShortDataType -> {
+            val product = IntArray(n * p)
+            matMul(x.getShortArray().toIntArray(), y.getShortArray().toIntArray(), product, n, m, p)
+            val shorts = result.getShortArray()
+            for (i in shorts.indices) shorts[i] = product[i].toShort()
+        }
+        DataType.IntDataType -> matMul(x.getIntArray(), y.getIntArray(), result.getIntArray(), n, m, p)
+        DataType.LongDataType -> matMul(x.getLongArray(), y.getLongArray(), result.getLongArray(), n, m, p)
+        DataType.FloatDataType -> matMul(x.getFloatArray(), y.getFloatArray(), result.getFloatArray(), n, m, p)
+        DataType.DoubleDataType -> matMul(x.getDoubleArray(), y.getDoubleArray(), result.getDoubleArray(), n, m, p)
         DataType.ComplexFloatDataType ->
-            dotMatrixComplex(
-                a.data.getComplexFloatArray(), a.offset, a.strides,
-                b.data.getComplexFloatArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getComplexFloatArray(), ret.strides[0]
-            )
-        DataType.ShortDataType ->
-            dotMatrix(
-                a.data.getShortArray(), a.offset, a.strides, b.data.getShortArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getShortArray(), ret.strides[0]
-            )
-        DataType.ByteDataType ->
-            dotMatrix(
-                a.data.getByteArray(), a.offset, a.strides, b.data.getByteArray(), b.offset, b.strides,
-                newShape[0], newShape[1], a.shape[1], ret.data.getByteArray(), ret.strides[0]
-            )
-        else -> throw UnsupportedOperationException("`dot` of two matrices is not supported for ${a.dtype.name}.")
+            matMulComplex(x.getFloatArray(), y.getFloatArray(), result.getFloatArray(), n, m, p)
+        DataType.ComplexDoubleDataType ->
+            matMulComplex(x.getDoubleArray(), y.getDoubleArray(), result.getDoubleArray(), n, m, p)
     }
-    return ret
+    return D2Array(result, shape = intArrayOf(n, p), dim = D2)
 }
 
-private fun dotMatrix(
-    left: ByteArray, leftOffset: Int, leftStrides: IntArray,
-    right: ByteArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: ByteArray, dStrides: Int
-): ByteArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] = (destination[dInd + j] + ceil * right[rInd + j * rightStride_1]).toByte()
-            }
-        }
-    }
-    return destination
-}
-
-private fun dotMatrix(
-    left: ShortArray, leftOffset: Int, leftStrides: IntArray,
-    right: ShortArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: ShortArray, dStrides: Int
-): ShortArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] = (destination[dInd + j] + ceil * right[rInd + j * rightStride_1]).toShort()
-            }
-        }
-    }
-    return destination
-}
-
-private fun dotMatrix(
-    left: IntArray, leftOffset: Int, leftStrides: IntArray,
-    right: IntArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: IntArray, dStrides: Int
-): IntArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] += ceil * right[rInd + j * rightStride_1]
-            }
-        }
-    }
-    return destination
-}
-
-private fun dotMatrix(
-    left: LongArray, leftOffset: Int, leftStrides: IntArray,
-    right: LongArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: LongArray, dStrides: Int
-): LongArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] += ceil * right[rInd + j * rightStride_1]
-            }
-        }
-    }
-    return destination
-}
-
-private fun dotMatrix(
-    left: FloatArray, leftOffset: Int, leftStrides: IntArray,
-    right: FloatArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: FloatArray, dStrides: Int
-): FloatArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] += ceil * right[rInd + j * rightStride_1]
-            }
-        }
-    }
-    return destination
-}
-
-private fun dotMatrix(
-    left: DoubleArray, leftOffset: Int, leftStrides: IntArray,
-    right: DoubleArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: DoubleArray, dStrides: Int
-): DoubleArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] += ceil * right[rInd + j * rightStride_1]
-            }
-        }
-    }
-    return destination
-}
-
-private fun dotMatrixComplex(
-    left: ComplexDoubleArray, leftOffset: Int, leftStrides: IntArray,
-    right: ComplexDoubleArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: ComplexDoubleArray, dStrides: Int
-): ComplexDoubleArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] += ceil * right[rInd + j * rightStride_1]
-            }
-        }
-    }
-    return destination
-}
-
-private fun dotMatrixComplex(
-    left: ComplexFloatArray, leftOffset: Int, leftStrides: IntArray,
-    right: ComplexFloatArray, rightOffset: Int, rightStrides: IntArray,
-    n: Int, m: Int, t: Int, destination: ComplexFloatArray, dStrides: Int
-): ComplexFloatArray {
-    val (leftStride_0, leftStride_1) = leftStrides
-    val (rightStride_0, rightStride_1) = rightStrides
-
-    for (i in 0 until n) {
-        val dInd = i * dStrides
-        val lInd = i * leftStride_0 + leftOffset
-        for (k in 0 until t) {
-            val ceil = left[lInd + k * leftStride_1]
-            val rInd = k * rightStride_0 + rightOffset
-            for (j in 0 until m) {
-                destination[dInd + j] += ceil * right[rInd + j * rightStride_1]
-            }
-        }
-    }
-    return destination
-}
-
-
-//-------------------dotMV------------------------
-internal fun <T : Number> dotMatrixToVector(a: MultiArray<T, D2>, b: MultiArray<T, D1>): D1Array<T> =
-    dotMatrixToVectorCommon(a, b)
-
-internal fun <T : Complex> dotMatrixToVectorComplex(a: MultiArray<T, D2>, b: MultiArray<T, D1>): D1Array<T> =
-    dotMatrixToVectorCommon(a, b)
-
-private fun <T> dotMatrixToVectorCommon(a: MultiArray<T, D2>, b: MultiArray<T, D1>): D1Array<T> {
+internal fun <T> dotMatrixVector(a: MultiArray<T, D2>, b: MultiArray<T, D1>): D1Array<T> {
     requireDotShape(a.shape, b.shape)
-    val newShape = intArrayOf(a.shape[0])
-    val ret = D1Array<T>(initMemoryView(newShape[0], a.dtype), 0, newShape, dim = D1)
-
+    val (n, m) = a.shape
+    val (rowStride, colStride) = a.strides
+    val bStride = b.strides[0]
+    val result = initMemoryView<T>(n, a.dtype)
     when (a.dtype) {
-        DataType.FloatDataType ->
-            dotVector(
-                a.data.getFloatArray(), a.offset, a.strides, b.data.getFloatArray(), b.offset, b.strides[0],
-                newShape[0], b.shape[0], ret.data.getFloatArray()
-            )
-        DataType.IntDataType ->
-            dotVector(
-                a.data.getIntArray(), a.offset, a.strides, b.data.getIntArray(), b.offset, b.strides[0],
-                newShape[0], b.shape[0], ret.data.getIntArray()
-            )
-        DataType.DoubleDataType ->
-            dotVector(
-                a.data.getDoubleArray(), a.offset, a.strides, b.data.getDoubleArray(), b.offset, b.strides[0],
-                newShape[0], b.shape[0], ret.data.getDoubleArray()
-            )
-        DataType.LongDataType ->
-            dotVector(
-                a.data.getLongArray(), a.offset, a.strides, b.data.getLongArray(), b.offset, b.strides[0],
-                newShape[0], b.shape[0], ret.data.getLongArray()
-            )
-        DataType.ComplexDoubleDataType ->
-            dotVectorComplex(
-                a.data.getComplexDoubleArray(), a.offset, a.strides, b.data.getComplexDoubleArray(),
-                b.offset, b.strides[0], newShape[0], b.shape[0], ret.data.getComplexDoubleArray()
-            )
-        DataType.ComplexFloatDataType ->
-            dotVectorComplex(
-                a.data.getComplexFloatArray(), a.offset, a.strides, b.data.getComplexFloatArray(),
-                b.offset, b.strides[0], newShape[0], b.shape[0], ret.data.getComplexFloatArray()
-            )
+        DataType.ByteDataType -> {
+            val x = a.data.getByteArray()
+            val y = b.data.getByteArray()
+            val out = result.getByteArray()
+            for (i in 0 until n) out[i] = dot(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m).toByte()
+        }
+        DataType.ShortDataType -> {
+            val x = a.data.getShortArray()
+            val y = b.data.getShortArray()
+            val out = result.getShortArray()
+            for (i in 0 until n) out[i] = dot(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m).toShort()
+        }
+        DataType.IntDataType -> {
+            val x = a.data.getIntArray()
+            val y = b.data.getIntArray()
+            val out = result.getIntArray()
+            for (i in 0 until n) out[i] = dot(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m)
+        }
+        DataType.LongDataType -> {
+            val x = a.data.getLongArray()
+            val y = b.data.getLongArray()
+            val out = result.getLongArray()
+            for (i in 0 until n) out[i] = dot(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m)
+        }
+        DataType.FloatDataType -> {
+            val x = a.data.getFloatArray()
+            val y = b.data.getFloatArray()
+            val out = result.getFloatArray()
+            for (i in 0 until n) out[i] = dot(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m)
+        }
+        DataType.DoubleDataType -> {
+            val x = a.data.getDoubleArray()
+            val y = b.data.getDoubleArray()
+            val out = result.getDoubleArray()
+            for (i in 0 until n) out[i] = dot(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m)
+        }
+        DataType.ComplexFloatDataType -> {
+            val x = a.data.getFloatArray()
+            val y = b.data.getFloatArray()
+            val out = result.getFloatArray()
+            for (i in 0 until n) dotComplex(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m, out, i)
+        }
+        DataType.ComplexDoubleDataType -> {
+            val x = a.data.getDoubleArray()
+            val y = b.data.getDoubleArray()
+            val out = result.getDoubleArray()
+            for (i in 0 until n) dotComplex(x, a.offset + i * rowStride, colStride, y, b.offset, bStride, m, out, i)
+        }
+    }
+    return D1Array(result, shape = intArrayOf(n), dim = D1)
+}
+
+@Suppress("UNCHECKED_CAST")
+internal fun <T> dotVectors(a: MultiArray<T, D1>, b: MultiArray<T, D1>): T {
+    val n = a.shape[0]
+    require(n == b.shape[0]) { "Vector sizes don't match: $n != ${b.shape[0]}" }
+    val s = a.strides[0]
+    val t = b.strides[0]
+    return when (a.dtype) {
+        DataType.ByteDataType -> dot(a.data.getByteArray(), a.offset, s, b.data.getByteArray(), b.offset, t, n).toByte()
         DataType.ShortDataType ->
-            dotVector(
-                a.data.getShortArray(), a.offset, a.strides, b.data.getShortArray(), b.offset, b.strides[0],
-                newShape[0], b.shape[0], ret.data.getShortArray()
-            )
-        DataType.ByteDataType ->
-            dotVector(
-                a.data.getByteArray(), a.offset, a.strides, b.data.getByteArray(), b.offset, b.strides[0],
-                newShape[0], b.shape[0], ret.data.getByteArray()
-            )
-        else -> throw UnsupportedOperationException("`dot` of a matrix and a vector is not supported for ${a.dtype.name}.")
-    }
-    return ret
+            dot(a.data.getShortArray(), a.offset, s, b.data.getShortArray(), b.offset, t, n).toShort()
+        DataType.IntDataType -> dot(a.data.getIntArray(), a.offset, s, b.data.getIntArray(), b.offset, t, n)
+        DataType.LongDataType -> dot(a.data.getLongArray(), a.offset, s, b.data.getLongArray(), b.offset, t, n)
+        DataType.FloatDataType -> dot(a.data.getFloatArray(), a.offset, s, b.data.getFloatArray(), b.offset, t, n)
+        DataType.DoubleDataType -> dot(a.data.getDoubleArray(), a.offset, s, b.data.getDoubleArray(), b.offset, t, n)
+        DataType.ComplexFloatDataType -> FloatArray(2).let {
+            dotComplex(a.data.getFloatArray(), a.offset, s, b.data.getFloatArray(), b.offset, t, n, it, 0)
+            ComplexFloat(it[0], it[1])
+        }
+        DataType.ComplexDoubleDataType -> DoubleArray(2).let {
+            dotComplex(a.data.getDoubleArray(), a.offset, s, b.data.getDoubleArray(), b.offset, t, n, it, 0)
+            ComplexDouble(it[0], it[1])
+        }
+    } as T
 }
 
-private fun dotVector(
-    left: FloatArray, leftOffset: Int, leftStrides: IntArray,
-    right: FloatArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: FloatArray
-): FloatArray {
-    val (lStride_0, lStride_1) = leftStrides
+private fun ByteArray.toIntArray(): IntArray = IntArray(size) { this[it].toInt() }
+
+private fun ShortArray.toIntArray(): IntArray = IntArray(size) { this[it].toInt() }
+
+/*
+ * matMul adds a·b to the zero c for the row-major matrices a (n×m), b (m×p) and c (n×p).
+ *
+ * A row of c is the sum of the rows of b times the elements of a row of a. It is accumulated over two rows of b at
+ * once, in arrays of their own, see `toRows`; short rows are not worth the copying. The floating-point types still
+ * add the two products one after the other: their sum may overflow where the sum in order does not.
+ */
+
+private fun matMul(a: IntArray, b: IntArray, c: IntArray, n: Int, m: Int, p: Int) {
+    if (p < SHORT_ROW) {
+        for (i in 0 until n) for (k in 0 until m) {
+            val x = a[i * m + k]
+            for (j in 0 until p) c[i * p + j] += x * b[k * p + j]
+        }
+        return
+    }
+    val rows = Array(m) { b.copyOfRange(it * p, (it + 1) * p) }
+    val sum = IntArray(p)
     for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] += left[lInd + j * lStride_1] * right[j * rStride + rightOffset]
+        sum.fill(0)
+        for (k in 0 until m - 1 step 2) {
+            val x = a[i * m + k]
+            val y = a[i * m + k + 1]
+            val u = rows[k]
+            val v = rows[k + 1]
+            for (j in 0 until p) sum[j] += x * u[j] + y * v[j]
+        }
+        if (m % 2 == 1) {
+            val x = a[i * m + m - 1]
+            val u = rows[m - 1]
+            for (j in 0 until p) sum[j] += x * u[j]
+        }
+        sum.copyInto(c, i * p)
+    }
+}
+
+private fun matMul(a: LongArray, b: LongArray, c: LongArray, n: Int, m: Int, p: Int) {
+    if (p < SHORT_ROW) {
+        for (i in 0 until n) for (k in 0 until m) {
+            val x = a[i * m + k]
+            for (j in 0 until p) c[i * p + j] += x * b[k * p + j]
+        }
+        return
+    }
+    val rows = Array(m) { b.copyOfRange(it * p, (it + 1) * p) }
+    val sum = LongArray(p)
+    for (i in 0 until n) {
+        sum.fill(0L)
+        for (k in 0 until m - 1 step 2) {
+            val x = a[i * m + k]
+            val y = a[i * m + k + 1]
+            val u = rows[k]
+            val v = rows[k + 1]
+            for (j in 0 until p) sum[j] += x * u[j] + y * v[j]
+        }
+        if (m % 2 == 1) {
+            val x = a[i * m + m - 1]
+            val u = rows[m - 1]
+            for (j in 0 until p) sum[j] += x * u[j]
+        }
+        sum.copyInto(c, i * p)
+    }
+}
+
+private fun matMul(a: FloatArray, b: FloatArray, c: FloatArray, n: Int, m: Int, p: Int) {
+    if (p < SHORT_ROW) {
+        for (i in 0 until n) for (k in 0 until m) {
+            val x = a[i * m + k]
+            for (j in 0 until p) c[i * p + j] += x * b[k * p + j]
+        }
+        return
+    }
+    val rows = b.toRows(m, p)
+    val sum = FloatArray(p)
+    for (i in 0 until n) {
+        sum.fill(0f)
+        for (k in 0 until m - 1 step 2) {
+            val x = a[i * m + k]
+            val y = a[i * m + k + 1]
+            val u = rows[k]
+            val v = rows[k + 1]
+            for (j in 0 until p) sum[j] = sum[j] + x * u[j] + y * v[j]
+        }
+        if (m % 2 == 1) {
+            val x = a[i * m + m - 1]
+            val u = rows[m - 1]
+            for (j in 0 until p) sum[j] += x * u[j]
+        }
+        sum.copyInto(c, i * p)
+    }
+}
+
+private fun matMul(a: DoubleArray, b: DoubleArray, c: DoubleArray, n: Int, m: Int, p: Int) {
+    if (p < SHORT_ROW) {
+        for (i in 0 until n) for (k in 0 until m) {
+            val x = a[i * m + k]
+            for (j in 0 until p) c[i * p + j] += x * b[k * p + j]
+        }
+        return
+    }
+    val rows = b.toRows(m, p)
+    val sum = DoubleArray(p)
+    for (i in 0 until n) {
+        sum.fill(0.0)
+        for (k in 0 until m - 1 step 2) {
+            val x = a[i * m + k]
+            val y = a[i * m + k + 1]
+            val u = rows[k]
+            val v = rows[k + 1]
+            for (j in 0 until p) sum[j] = sum[j] + x * u[j] + y * v[j]
+        }
+        if (m % 2 == 1) {
+            val x = a[i * m + m - 1]
+            val u = rows[m - 1]
+            for (j in 0 until p) sum[j] += x * u[j]
+        }
+        sum.copyInto(c, i * p)
+    }
+}
+
+// The same for complex matrices, element (i, j) of an n×m one being the pair at 2·(i·m + j).
+
+private fun matMulComplex(a: FloatArray, b: FloatArray, c: FloatArray, n: Int, m: Int, p: Int) {
+    val re = b.toRows(m, p, 0)
+    val im = b.toRows(m, p, 1)
+    val sumRe = FloatArray(p)
+    val sumIm = FloatArray(p)
+    for (i in 0 until n) {
+        sumRe.fill(0f)
+        sumIm.fill(0f)
+        for (k in 0 until m) {
+            addScaledRow(sumRe, sumIm, re[k], im[k], a[2 * (i * m + k)], a[2 * (i * m + k) + 1], 0, p)
+        }
+        for (j in 0 until p) {
+            c[2 * (i * p + j)] = sumRe[j]
+            c[2 * (i * p + j) + 1] = sumIm[j]
         }
     }
-    return destination
 }
 
-private fun dotVector(
-    left: IntArray, leftOffset: Int, leftStrides: IntArray,
-    right: IntArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: IntArray
-): IntArray {
-    val (lStride_0, lStride_1) = leftStrides
+private fun matMulComplex(a: DoubleArray, b: DoubleArray, c: DoubleArray, n: Int, m: Int, p: Int) {
+    val re = b.toRows(m, p, 0)
+    val im = b.toRows(m, p, 1)
+    val sumRe = DoubleArray(p)
+    val sumIm = DoubleArray(p)
     for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] += left[lInd + j * lStride_1] * right[j * rStride + rightOffset]
+        sumRe.fill(0.0)
+        sumIm.fill(0.0)
+        for (k in 0 until m) {
+            addScaledRow(sumRe, sumIm, re[k], im[k], a[2 * (i * m + k)], a[2 * (i * m + k) + 1], 0, p)
+        }
+        for (j in 0 until p) {
+            c[2 * (i * p + j)] = sumRe[j]
+            c[2 * (i * p + j) + 1] = sumIm[j]
         }
     }
-    return destination
 }
 
-private fun dotVector(
-    left: DoubleArray, leftOffset: Int, leftStrides: IntArray,
-    right: DoubleArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: DoubleArray
-): DoubleArray {
-    val (lStride_0, lStride_1) = leftStrides
-    for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] += left[lInd + j * lStride_1] * right[j * rStride + rightOffset]
+/*
+ * dot is Σ a[aOffset + k·aStride] · b[bOffset + k·bStride], k < n.
+ *
+ * Adjacent elements have a loop of their own. For the integer types the JVM vectorizes it, so short vectors stay
+ * out of it, see SHORT_ROW. The floating-point types add up four sums at once there, as an addition waits for the
+ * previous one, and add in order once more if that has left the range: four sums may overflow where one does not.
+ */
+
+private fun dot(a: ByteArray, aOffset: Int, aStride: Int, b: ByteArray, bOffset: Int, bStride: Int, n: Int): Int {
+    var sum = 0
+    if (aStride == 1 && bStride == 1 && n >= SHORT_ROW) {
+        for (k in 0 until n) sum += a[aOffset + k] * b[bOffset + k]
+    } else {
+        for (k in 0 until n) sum += a[aOffset + k * aStride] * b[bOffset + k * bStride]
+    }
+    return sum
+}
+
+private fun dot(a: ShortArray, aOffset: Int, aStride: Int, b: ShortArray, bOffset: Int, bStride: Int, n: Int): Int {
+    var sum = 0
+    if (aStride == 1 && bStride == 1 && n >= SHORT_ROW) {
+        for (k in 0 until n) sum += a[aOffset + k] * b[bOffset + k]
+    } else {
+        for (k in 0 until n) sum += a[aOffset + k * aStride] * b[bOffset + k * bStride]
+    }
+    return sum
+}
+
+private fun dot(a: IntArray, aOffset: Int, aStride: Int, b: IntArray, bOffset: Int, bStride: Int, n: Int): Int {
+    var sum = 0
+    if (aStride == 1 && bStride == 1 && n >= SHORT_ROW) {
+        for (k in 0 until n) sum += a[aOffset + k] * b[bOffset + k]
+    } else {
+        for (k in 0 until n) sum += a[aOffset + k * aStride] * b[bOffset + k * bStride]
+    }
+    return sum
+}
+
+private fun dot(a: LongArray, aOffset: Int, aStride: Int, b: LongArray, bOffset: Int, bStride: Int, n: Int): Long {
+    var sum = 0L
+    if (aStride == 1 && bStride == 1 && n >= SHORT_ROW) {
+        for (k in 0 until n) sum += a[aOffset + k] * b[bOffset + k]
+    } else {
+        for (k in 0 until n) sum += a[aOffset + k * aStride] * b[bOffset + k * bStride]
+    }
+    return sum
+}
+
+private fun dot(a: FloatArray, aOffset: Int, aStride: Int, b: FloatArray, bOffset: Int, bStride: Int, n: Int): Float {
+    var s0 = 0f
+    var s1 = 0f
+    var s2 = 0f
+    var s3 = 0f
+    var k = 0
+    if (aStride == 1 && bStride == 1) {
+        while (k < n - 3) {
+            s0 += a[aOffset + k] * b[bOffset + k]
+            s1 += a[aOffset + k + 1] * b[bOffset + k + 1]
+            s2 += a[aOffset + k + 2] * b[bOffset + k + 2]
+            s3 += a[aOffset + k + 3] * b[bOffset + k + 3]
+            k += 4
         }
     }
-    return destination
-}
-
-private fun dotVector(
-    left: LongArray, leftOffset: Int, leftStrides: IntArray,
-    right: LongArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: LongArray
-): LongArray {
-    val (lStride_0, lStride_1) = leftStrides
-    for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] += left[lInd + j * lStride_1] * right[j * rStride + rightOffset]
-        }
+    while (k < n) {
+        s0 += a[aOffset + k * aStride] * b[bOffset + k * bStride]
+        k++
     }
-    return destination
+    val sum = (s0 + s1) + (s2 + s3)
+    if (sum.isFinite()) return sum
+    var inOrder = 0f
+    for (i in 0 until n) inOrder += a[aOffset + i * aStride] * b[bOffset + i * bStride]
+    return inOrder
 }
 
-private fun dotVector(
-    left: ShortArray, leftOffset: Int, leftStrides: IntArray,
-    right: ShortArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: ShortArray
-): ShortArray {
-    val (lStride_0, lStride_1) = leftStrides
-    for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] =
-                (destination[i] + left[lInd + j * lStride_1] * right[j * rStride + rightOffset]).toShort()
-        }
-    }
-    return destination
-}
-
-private fun dotVector(
-    left: ByteArray, leftOffset: Int, leftStrides: IntArray,
-    right: ByteArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: ByteArray
-): ByteArray {
-    val (lStride_0, lStride_1) = leftStrides
-    for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] =
-                (destination[i] + left[lInd + j * lStride_1] * right[j * rStride + rightOffset]).toByte()
-        }
-    }
-    return destination
-}
-
-private fun dotVectorComplex(
-    left: ComplexDoubleArray, leftOffset: Int, leftStrides: IntArray,
-    right: ComplexDoubleArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: ComplexDoubleArray
-): ComplexDoubleArray {
-    val (lStride_0, lStride_1) = leftStrides
-    for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] += left[lInd + j * lStride_1] * right[j * rStride + rightOffset]
-        }
-    }
-    return destination
-}
-
-private fun dotVectorComplex(
-    left: ComplexFloatArray, leftOffset: Int, leftStrides: IntArray,
-    right: ComplexFloatArray, rightOffset: Int, rStride: Int, n: Int, m: Int, destination: ComplexFloatArray
-): ComplexFloatArray {
-    val (lStride_0, lStride_1) = leftStrides
-    for (i in 0 until n) {
-        val lInd = i * lStride_0 + leftOffset
-        for (j in 0 until m) {
-            destination[i] += left[lInd + j * lStride_1] * right[j * rStride + rightOffset]
-        }
-    }
-    return destination
-}
-
-
-//-------------VecToVec-----------
-
-internal fun <T : Number> dotVecToVec(a: MultiArray<T, D1>, b: MultiArray<T, D1>): T = when (a.dtype) {
-    DataType.FloatDataType ->
-        dotVecToVec(
-            a.data.getFloatArray(), a.offset, a.strides[0],
-            b.data.getFloatArray(), b.offset, b.strides[0], a.size
-        )
-    DataType.IntDataType ->
-        dotVecToVec(
-            a.data.getIntArray(), a.offset, a.strides[0],
-            b.data.getIntArray(), b.offset, b.strides[0], a.size
-        )
-    DataType.DoubleDataType ->
-        dotVecToVec(
-            a.data.getDoubleArray(), a.offset, a.strides[0],
-            b.data.getDoubleArray(), b.offset, b.strides[0], a.size
-        )
-    DataType.LongDataType ->
-        dotVecToVec(
-            a.data.getLongArray(), a.offset, a.strides[0],
-            b.data.getLongArray(), b.offset, b.strides[0], a.size
-        )
-    DataType.ShortDataType ->
-        dotVecToVec(
-            a.data.getShortArray(), a.offset, a.strides[0],
-            b.data.getShortArray(), b.offset, b.strides[0], a.size
-        )
-    DataType.ByteDataType ->
-        dotVecToVec(
-            a.data.getByteArray(), a.offset, a.strides[0],
-            b.data.getByteArray(), b.offset, b.strides[0], a.size
-        )
-    else -> throw UnsupportedOperationException("`dot` of two vectors is not supported for ${a.dtype.name}.")
-} as T
-
-internal fun <T : Complex> dotVecToVecComplex(a: MultiArray<T, D1>, b: MultiArray<T, D1>): T = when (a.dtype) {
-    DataType.ComplexFloatDataType ->
-        dotVecToVecComplex(
-            a.data.getComplexFloatArray(), a.offset, a.strides[0],
-            b.data.getComplexFloatArray(), b.offset, b.strides[0], a.size
-        )
-    DataType.ComplexDoubleDataType ->
-        dotVecToVecComplex(
-            a.data.getComplexDoubleArray(), a.offset, a.strides[0],
-            b.data.getComplexDoubleArray(), b.offset, b.strides[0], a.size
-        )
-    else -> throw UnsupportedOperationException("`dot` of two complex vectors is not supported for ${a.dtype.name}.")
-} as T
-
-private fun dotVecToVec(
-    left: FloatArray, leftOffset: Int, lStride: Int, right: FloatArray, rightOffset: Int, rStride: Int, n: Int
-): Float {
-    var ret = 0f
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
-    }
-    return ret
-}
-
-private fun dotVecToVec(
-    left: IntArray, leftOffset: Int, lStride: Int, right: IntArray, rightOffset: Int, rStride: Int, n: Int
-): Int {
-    var ret = 0
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
-    }
-    return ret
-}
-
-private fun dotVecToVec(
-    left: DoubleArray, leftOffset: Int, lStride: Int, right: DoubleArray, rightOffset: Int, rStride: Int, n: Int
+private fun dot(
+    a: DoubleArray, aOffset: Int, aStride: Int, b: DoubleArray, bOffset: Int, bStride: Int, n: Int
 ): Double {
-    var ret = 0.0
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
+    var s0 = 0.0
+    var s1 = 0.0
+    var s2 = 0.0
+    var s3 = 0.0
+    var k = 0
+    if (aStride == 1 && bStride == 1) {
+        while (k < n - 3) {
+            s0 += a[aOffset + k] * b[bOffset + k]
+            s1 += a[aOffset + k + 1] * b[bOffset + k + 1]
+            s2 += a[aOffset + k + 2] * b[bOffset + k + 2]
+            s3 += a[aOffset + k + 3] * b[bOffset + k + 3]
+            k += 4
+        }
     }
-    return ret
+    while (k < n) {
+        s0 += a[aOffset + k * aStride] * b[bOffset + k * bStride]
+        k++
+    }
+    val sum = (s0 + s1) + (s2 + s3)
+    if (sum.isFinite()) return sum
+    var inOrder = 0.0
+    for (i in 0 until n) inOrder += a[aOffset + i * aStride] * b[bOffset + i * bStride]
+    return inOrder
 }
 
-private fun dotVecToVec(
-    left: LongArray, leftOffset: Int, lStride: Int, right: LongArray, rightOffset: Int, rStride: Int, n: Int
-): Long {
-    var ret = 0L
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
+// The same, not conjugated, for complex elements; the product goes to element `at` of `result`.
+
+private fun dotComplex(
+    a: FloatArray, aOffset: Int, aStride: Int, b: FloatArray, bOffset: Int, bStride: Int, n: Int,
+    result: FloatArray, at: Int
+) {
+    var re = 0f
+    var im = 0f
+    for (k in 0 until n) {
+        val i = 2 * (aOffset + k * aStride)
+        val j = 2 * (bOffset + k * bStride)
+        re += a[i] * b[j] - a[i + 1] * b[j + 1]
+        im += a[i] * b[j + 1] + a[i + 1] * b[j]
     }
-    return ret
+    result[2 * at] = re
+    result[2 * at + 1] = im
 }
 
-private fun dotVecToVec(
-    left: ShortArray, leftOffset: Int, lStride: Int, right: ShortArray, rightOffset: Int, rStride: Int, n: Int
-): Short {
-    var ret = 0
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
+private fun dotComplex(
+    a: DoubleArray, aOffset: Int, aStride: Int, b: DoubleArray, bOffset: Int, bStride: Int, n: Int,
+    result: DoubleArray, at: Int
+) {
+    var re = 0.0
+    var im = 0.0
+    for (k in 0 until n) {
+        val i = 2 * (aOffset + k * aStride)
+        val j = 2 * (bOffset + k * bStride)
+        re += a[i] * b[j] - a[i + 1] * b[j + 1]
+        im += a[i] * b[j + 1] + a[i + 1] * b[j]
     }
-    return ret.toShort()
-}
-
-private fun dotVecToVec(
-    left: ByteArray, leftOffset: Int, lStride: Int, right: ByteArray, rightOffset: Int, rStride: Int, n: Int
-): Byte {
-    var ret = 0
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
-    }
-    return ret.toByte()
-}
-
-private fun dotVecToVecComplex(
-    left: ComplexFloatArray,
-    leftOffset: Int,
-    lStride: Int,
-    right: ComplexFloatArray,
-    rightOffset: Int,
-    rStride: Int,
-    n: Int
-): ComplexFloat {
-    var ret = ComplexFloat.zero
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
-    }
-    return ret
-}
-
-private fun dotVecToVecComplex(
-    left: ComplexDoubleArray,
-    leftOffset: Int,
-    lStride: Int,
-    right: ComplexDoubleArray,
-    rightOffset: Int,
-    rStride: Int,
-    n: Int
-): ComplexDouble {
-    var ret = ComplexDouble.zero
-    for (i in 0 until n) {
-        ret += left[leftOffset + lStride * i] * right[rightOffset + rStride * i]
-    }
-    return ret
+    result[2 * at] = re
+    result[2 * at + 1] = im
 }

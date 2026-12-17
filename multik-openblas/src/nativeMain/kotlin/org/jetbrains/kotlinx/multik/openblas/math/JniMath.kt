@@ -198,84 +198,68 @@ internal actual object JniMath {
             else -> throw UnsupportedOperationException("Only primitive arrays are supported for Kotlin/Native `argMax`")
         }
 
-    actual fun exp(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_exp_float(it.addressOf(0), size)
-        true // TODO(return Boolean)
+    actual fun exp(arr: FloatArray, size: Int) {
+        arr.usePinned { array_exp_float(it.addressOf(0), size) }
     }
 
-    actual fun exp(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_exp_double(it.addressOf(0), size)
-        true
+    actual fun exp(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_exp_double(it.addressOf(0), size) }
     }
 
-    actual fun expC(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_exp_complex_float(it.addressOf(0), size)
-        true
+    actual fun expC(arr: FloatArray, size: Int) {
+        arr.usePinned { array_exp_complex_float(it.addressOf(0), size) }
     }
 
-    actual fun expC(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_exp_complex_double(it.addressOf(0), size)
-        true
+    actual fun expC(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_exp_complex_double(it.addressOf(0), size) }
     }
 
-    actual fun log(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_log_float(it.addressOf(0), size)
-        true
+    actual fun log(arr: FloatArray, size: Int) {
+        arr.usePinned { array_log_float(it.addressOf(0), size) }
     }
 
-    actual fun log(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_log_double(it.addressOf(0), size)
-        true
+    actual fun log(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_log_double(it.addressOf(0), size) }
     }
 
-    actual fun logC(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_log_complex_float(it.addressOf(0), size)
-        true
+    actual fun logC(arr: FloatArray, size: Int) {
+        arr.usePinned { array_log_complex_float(it.addressOf(0), size) }
     }
 
-    actual fun logC(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_log_complex_double(it.addressOf(0), size)
-        true
+    actual fun logC(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_log_complex_double(it.addressOf(0), size) }
     }
 
-    actual fun sin(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_sin_float(it.addressOf(0), size)
-        true
+    actual fun sin(arr: FloatArray, size: Int) {
+        arr.usePinned { array_sin_float(it.addressOf(0), size) }
     }
 
-    actual fun sin(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_sin_double(it.addressOf(0), size)
-        true
+    actual fun sin(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_sin_double(it.addressOf(0), size) }
     }
 
-    actual fun sinC(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_sin_complex_float(it.addressOf(0), size)
-        true
+    actual fun sinC(arr: FloatArray, size: Int) {
+        arr.usePinned { array_sin_complex_float(it.addressOf(0), size) }
     }
 
-    actual fun sinC(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_sin_complex_double(it.addressOf(0), size)
-        true
+    actual fun sinC(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_sin_complex_double(it.addressOf(0), size) }
     }
 
-    actual fun cos(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_cos_float(it.addressOf(0), size)
-        true
+    actual fun cos(arr: FloatArray, size: Int) {
+        arr.usePinned { array_cos_float(it.addressOf(0), size) }
     }
 
-    actual fun cos(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_cos_double(it.addressOf(0), size)
-        true
+    actual fun cos(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_cos_double(it.addressOf(0), size) }
     }
 
-    actual fun cosC(arr: FloatArray, size: Int): Boolean = arr.usePinned {
-        array_cos_complex_float(it.addressOf(0), size)
-        true
+    actual fun cosC(arr: FloatArray, size: Int) {
+        arr.usePinned { array_cos_complex_float(it.addressOf(0), size) }
     }
 
-    actual fun cosC(arr: DoubleArray, size: Int): Boolean = arr.usePinned {
-        array_cos_complex_double(it.addressOf(0), size)
-        true
+    actual fun cosC(arr: DoubleArray, size: Int) {
+        arr.usePinned { array_cos_complex_double(it.addressOf(0), size) }
     }
 
     actual fun array_max(arr: ByteArray, offset: Int, size: Int, shape: IntArray, strides: IntArray?): Byte =
@@ -418,7 +402,7 @@ internal actual object JniMath {
         strides: IntArray?,
         out: ByteArray,
         axis: Int
-    ): Boolean {
+    ) {
         arr.usePinned { arrPinned ->
             out.usePinned { outPinned ->
                 array_cumsum(
@@ -433,7 +417,6 @@ internal actual object JniMath {
                 )
             }
         }
-        return true
     }
 
     actual fun cumSum(
@@ -444,7 +427,7 @@ internal actual object JniMath {
         strides: IntArray?,
         out: ShortArray,
         axis: Int
-    ): Boolean {
+    ) {
         arr.usePinned { arrPinned ->
             out.usePinned { outPinned ->
                 array_cumsum(
@@ -459,7 +442,6 @@ internal actual object JniMath {
                 )
             }
         }
-        return true
     }
 
     actual fun cumSum(
@@ -470,7 +452,7 @@ internal actual object JniMath {
         strides: IntArray?,
         out: IntArray,
         axis: Int
-    ): Boolean {
+    ) {
         arr.usePinned { arrPinned ->
             out.usePinned { outPinned ->
                 array_cumsum(
@@ -485,7 +467,6 @@ internal actual object JniMath {
                 )
             }
         }
-        return true
     }
 
     actual fun cumSum(
@@ -496,7 +477,7 @@ internal actual object JniMath {
         strides: IntArray?,
         out: LongArray,
         axis: Int
-    ): Boolean {
+    ) {
         arr.usePinned { arrPinned ->
             out.usePinned { outPinned ->
                 array_cumsum(
@@ -511,7 +492,6 @@ internal actual object JniMath {
                 )
             }
         }
-        return true
     }
 
     actual fun cumSum(
@@ -522,7 +502,7 @@ internal actual object JniMath {
         strides: IntArray?,
         out: FloatArray,
         axis: Int
-    ): Boolean {
+    ) {
         arr.usePinned { arrPinned ->
             out.usePinned { outPinned ->
                 array_cumsum(
@@ -537,7 +517,6 @@ internal actual object JniMath {
                 )
             }
         }
-        return true
     }
 
     actual fun cumSum(
@@ -548,7 +527,7 @@ internal actual object JniMath {
         strides: IntArray?,
         out: DoubleArray,
         axis: Int
-    ): Boolean {
+    ) {
         arr.usePinned { arrPinned ->
             out.usePinned { outPinned ->
                 array_cumsum(
@@ -563,6 +542,5 @@ internal actual object JniMath {
                 )
             }
         }
-        return true
     }
 }

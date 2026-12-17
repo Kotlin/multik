@@ -2,12 +2,10 @@ package org.jetbrains.kotlinx.multik.ndarray.data
 
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
-import org.jetbrains.kotlinx.multik.api.ndarrayCommon
 import org.jetbrains.kotlinx.multik.api.ndarrayOf
 import org.jetbrains.kotlinx.multik.api.zeros
 import kotlin.test.Test
 import kotlin.test.assertContains
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
@@ -71,20 +69,9 @@ class ErrorHandlingTest {
     }
 
     @Test
-    fun testEmptyCollectionWithoutDtypeThrowsIllegalArgument() {
-        val e = assertFailsWith<IllegalArgumentException> {
-            mk.ndarray(emptyList<Int>(), intArrayOf(0), D1)
-        }
-        assertContains(e.message.orEmpty(), "empty collection with shape (0)")
-
-        val e2D = assertFailsWith<IllegalArgumentException> { mk.ndarray(emptySet<Int>(), 0, 3) }
-        assertContains(e2D.message.orEmpty(), "(0, 3)")
-    }
-
-    @Test
-    fun testEmptyCollectionWithExplicitDtypeSucceeds() {
-        val arr = ndarrayCommon(emptyList<Int>(), intArrayOf(0), D1, DataType.IntDataType)
-        assertEquals(0, arr.size)
-        assertEquals(DataType.IntDataType, arr.dtype)
+    fun testElementTypeWithoutDataTypeIsUnsupported() {
+        val e = assertFailsWith<UnsupportedOperationException> { mk.ndarray(listOf<Number>(1.0, 2)) }
+        assertContains(e.message.orEmpty(), "Number")
+        assertFailsWith<UnsupportedOperationException> { mk.ndarray(listOf<Number>(1.0, 2), 2, 1) }
     }
 }

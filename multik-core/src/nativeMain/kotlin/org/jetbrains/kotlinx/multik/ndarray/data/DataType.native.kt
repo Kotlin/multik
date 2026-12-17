@@ -18,5 +18,5 @@ internal actual inline fun <T : Any> dataTypeOf(type: KClass<out T>): DataType =
         Double::class -> DoubleDataType
         ComplexFloat::class -> ComplexFloatDataType
         ComplexDouble::class, NativeComplexDouble::class -> ComplexDoubleDataType
-        else -> throw IllegalStateException("One of the primitive types was expected, got ${type.simpleName}")
+        else -> unsupportedElementType(type)
     }

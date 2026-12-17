@@ -9,29 +9,29 @@ import org.jetbrains.kotlinx.multik.openblas.math.NativeMath
 import org.jetbrains.kotlinx.multik.openblas.stat.NativeStatistics
 
 public class JvmNativeEngine: NativeEngine() {
-    private val loader: Loader by lazy { libLoader("multik_jni") }
-
     override fun getMath(): Math {
-        ensureLoaded()
+        ensureNativeLibraryLoaded()
         return NativeMath
     }
 
     override fun getLinAlg(): LinAlg {
-        ensureLoaded()
+        ensureNativeLibraryLoaded()
         return NativeLinAlg
     }
 
     override fun getStatistics(): Statistics {
-        ensureLoaded()
+        ensureNativeLibraryLoaded()
         return NativeStatistics
     }
+}
 
-    private fun ensureLoaded() {
-        if (!loader.isLoaded && !loader.load()) {
-            throw EngineMultikException(
-                "Failed to load the multik_jni native library on " +
-                    "${System.getProperty("os.name")} ${System.getProperty("os.arch")}."
-            )
-        }
+private val multikJni: Loader by lazy { libLoader("multik_jni") }
+
+internal actual fun ensureNativeLibraryLoaded() {
+    if (!multikJni.isLoaded && !multikJni.load()) {
+        throw EngineMultikException(
+            "Failed to load the multik_jni native library on " +
+                "${System.getProperty("os.name")} ${System.getProperty("os.arch")}."
+        )
     }
 }

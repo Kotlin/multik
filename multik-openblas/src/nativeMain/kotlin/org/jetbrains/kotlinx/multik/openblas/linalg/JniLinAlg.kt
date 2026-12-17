@@ -4,6 +4,11 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
+import org.jetbrains.kotlinx.multik.cinterop.eigen_complex_double
+import org.jetbrains.kotlinx.multik.cinterop.eigen_complex_float
+import org.jetbrains.kotlinx.multik.cinterop.eigen_double
+import org.jetbrains.kotlinx.multik.cinterop.eigen_float
+import org.jetbrains.kotlinx.multik.cinterop.get_num_threads
 import org.jetbrains.kotlinx.multik.cinterop.inverse_matrix_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.inverse_matrix_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.inverse_matrix_double
@@ -22,14 +27,21 @@ import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_double
 import org.jetbrains.kotlinx.multik.cinterop.plu_matrix_float
+import org.jetbrains.kotlinx.multik.cinterop.pow_matrix_double
+import org.jetbrains.kotlinx.multik.cinterop.pow_matrix_float
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_double
 import org.jetbrains.kotlinx.multik.cinterop.qr_matrix_float
+import org.jetbrains.kotlinx.multik.cinterop.set_num_threads
 import org.jetbrains.kotlinx.multik.cinterop.solve_linear_system_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.solve_linear_system_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.solve_linear_system_double
 import org.jetbrains.kotlinx.multik.cinterop.solve_linear_system_float
+import org.jetbrains.kotlinx.multik.cinterop.svd_matrix_complex_double
+import org.jetbrains.kotlinx.multik.cinterop.svd_matrix_complex_float
+import org.jetbrains.kotlinx.multik.cinterop.svd_matrix_double
+import org.jetbrains.kotlinx.multik.cinterop.svd_matrix_float
 import org.jetbrains.kotlinx.multik.cinterop.vector_dot_complex_double
 import org.jetbrains.kotlinx.multik.cinterop.vector_dot_complex_float
 import org.jetbrains.kotlinx.multik.cinterop.vector_dot_double
@@ -39,12 +51,28 @@ import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual object JniLinAlg {
-    actual fun pow(mat: FloatArray, n: Int, result: FloatArray) {
-        TODO()
+    actual fun pow(
+        transA: Boolean, offsetA: Int, a: FloatArray, n: Int, lda: Int, power: Int, result: FloatArray, work: FloatArray
+    ) = a.usePinned { aPinned ->
+        result.usePinned { resultPinned ->
+            work.usePinned { workPinned ->
+                pow_matrix_float(
+                    transA, offsetA, aPinned.addressOf(0), lda, n, power, resultPinned.addressOf(0), workPinned.addressOf(0)
+                )
+            }
+        }
     }
 
-    actual fun pow(mat: DoubleArray, n: Int, result: DoubleArray) {
-        TODO()
+    actual fun pow(
+        transA: Boolean, offsetA: Int, a: DoubleArray, n: Int, lda: Int, power: Int, result: DoubleArray, work: DoubleArray
+    ) = a.usePinned { aPinned ->
+        result.usePinned { resultPinned ->
+            work.usePinned { workPinned ->
+                pow_matrix_double(
+                    transA, offsetA, aPinned.addressOf(0), lda, n, power, resultPinned.addressOf(0), workPinned.addressOf(0)
+                )
+            }
+        }
     }
 
     actual fun norm(norm: Char, m: Int, n: Int, mat: FloatArray, lda: Int): Float = mat.usePinned {
@@ -136,60 +164,113 @@ internal actual object JniLinAlg {
             }
         }
 
-    actual fun svd(
-        m: Int,
-        n: Int,
-        a: FloatArray,
-        lda: Int,
-        s: FloatArray,
-        u: FloatArray,
-        ldu: Int,
-        vt: FloatArray,
-        ldvt: Int
-    ): Int =
-        TODO("requires quadmath")
+    actual fun svd(m: Int, n: Int, a: FloatArray, lda: Int, s: FloatArray, u: FloatArray, ldu: Int, vt: FloatArray, ldvt: Int): Int =
+        a.usePinned { aPinned ->
+            s.usePinned { sPinned ->
+                u.usePinned { uPinned ->
+                    vt.usePinned { vtPinned ->
+                        svd_matrix_float(
+                            m, n, aPinned.addressOf(0), lda, sPinned.addressOf(0),
+                            uPinned.addressOf(0), ldu, vtPinned.addressOf(0), ldvt
+                        )
+                    }
+                }
+            }
+        }
 
-    actual fun svd(
-        m: Int,
-        n: Int,
-        a: DoubleArray,
-        lda: Int,
-        s: DoubleArray,
-        u: DoubleArray,
-        ldu: Int,
-        vt: DoubleArray,
-        ldvt: Int
-    ): Int =
-        TODO("requires quadmath")
+    actual fun svd(m: Int, n: Int, a: DoubleArray, lda: Int, s: DoubleArray, u: DoubleArray, ldu: Int, vt: DoubleArray, ldvt: Int): Int =
+        a.usePinned { aPinned ->
+            s.usePinned { sPinned ->
+                u.usePinned { uPinned ->
+                    vt.usePinned { vtPinned ->
+                        svd_matrix_double(
+                            m, n, aPinned.addressOf(0), lda, sPinned.addressOf(0),
+                            uPinned.addressOf(0), ldu, vtPinned.addressOf(0), ldvt
+                        )
+                    }
+                }
+            }
+        }
 
-    actual fun svdC(
-        m: Int,
-        n: Int,
-        a: FloatArray,
-        lda: Int,
-        s: FloatArray,
-        u: FloatArray,
-        ldu: Int,
-        vt: FloatArray,
-        ldvt: Int
-    ): Int =
-        TODO("requires quadmath")
+    actual fun svdC(m: Int, n: Int, a: FloatArray, lda: Int, s: FloatArray, u: FloatArray, ldu: Int, vt: FloatArray, ldvt: Int): Int =
+        a.usePinned { aPinned ->
+            s.usePinned { sPinned ->
+                u.usePinned { uPinned ->
+                    vt.usePinned { vtPinned ->
+                        svd_matrix_complex_float(
+                            m, n, aPinned.addressOf(0), lda, sPinned.addressOf(0),
+                            uPinned.addressOf(0), ldu, vtPinned.addressOf(0), ldvt
+                        )
+                    }
+                }
+            }
+        }
 
-    actual fun svdC(
-        m: Int,
-        n: Int,
-        a: DoubleArray,
-        lda: Int,
-        s: DoubleArray,
-        u: DoubleArray,
-        ldu: Int,
-        vt: DoubleArray,
-        ldvt: Int
-    ): Int =
-        TODO("requires quadmath")
+    actual fun svdC(m: Int, n: Int, a: DoubleArray, lda: Int, s: DoubleArray, u: DoubleArray, ldu: Int, vt: DoubleArray, ldvt: Int): Int =
+        a.usePinned { aPinned ->
+            s.usePinned { sPinned ->
+                u.usePinned { uPinned ->
+                    vt.usePinned { vtPinned ->
+                        svd_matrix_complex_double(
+                            m, n, aPinned.addressOf(0), lda, sPinned.addressOf(0),
+                            uPinned.addressOf(0), ldu, vtPinned.addressOf(0), ldvt
+                        )
+                    }
+                }
+            }
+        }
 
-    actual fun eig(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int = TODO()
-    actual fun eig(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int = TODO()
+    actual fun eig(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int =
+        a.usePinned { aPinned ->
+            w.usePinned { wPinned ->
+                if (vr == null) {
+                    eigen_float(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), null)
+                } else {
+                    vr.usePinned { vrPinned ->
+                        eigen_float(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), vrPinned.addressOf(0))
+                    }
+                }
+            }
+        }
+
+    actual fun eig(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int =
+        a.usePinned { aPinned ->
+            w.usePinned { wPinned ->
+                if (vr == null) {
+                    eigen_double(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), null)
+                } else {
+                    vr.usePinned { vrPinned ->
+                        eigen_double(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), vrPinned.addressOf(0))
+                    }
+                }
+            }
+        }
+
+    actual fun eigC(n: Int, a: FloatArray, w: FloatArray, computeV: Char, vr: FloatArray?): Int =
+        a.usePinned { aPinned ->
+            w.usePinned { wPinned ->
+                if (vr == null) {
+                    eigen_complex_float(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), null)
+                } else {
+                    vr.usePinned { vrPinned ->
+                        eigen_complex_float(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), vrPinned.addressOf(0))
+                    }
+                }
+            }
+        }
+
+    actual fun eigC(n: Int, a: DoubleArray, w: DoubleArray, computeV: Char, vr: DoubleArray?): Int =
+        a.usePinned { aPinned ->
+            w.usePinned { wPinned ->
+                if (vr == null) {
+                    eigen_complex_double(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), null)
+                } else {
+                    vr.usePinned { vrPinned ->
+                        eigen_complex_double(n, aPinned.addressOf(0), wPinned.addressOf(0), computeV.code.toByte(), vrPinned.addressOf(0))
+                    }
+                }
+            }
+        }
 
     /**
      * @param n
@@ -407,4 +488,8 @@ internal actual object JniLinAlg {
             ).useContents { ComplexDouble(real, imag) }
         }
     }
+
+    actual fun setNumThreads(n: Int) = set_num_threads(n)
+
+    actual fun getNumThreads(): Int = get_num_threads()
 }

@@ -56,7 +56,7 @@ Multik separates the API from execution engines:
 | Target           | Engines                                       | Notes                                                                                                                |
 |------------------|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | JVM              | DEFAULT, KOTLIN, NATIVE (OpenBLAS)            | NATIVE requires the OpenBLAS artifact.                                                                               |
-| Android          | DEFAULT, KOTLIN, NATIVE (OpenBLAS)            | Requires minSdk 28. NATIVE supports `arm64-v8a` only; on other ABIs DEFAULT uses KOTLIN.                             |
+| Android          | DEFAULT, KOTLIN, NATIVE (OpenBLAS)            | Requires minSdk 28. NATIVE supports `arm64-v8a`, `armeabi-v7a`, and `x86_64`.                                        |
 | JS               | KOTLIN                                        | Browser and Node.js targets.                                                                                         |
 | WASM             | KOTLIN                                        | Kotlin/WASM targets.                                                                                                 |
 | Native (desktop) | KOTLIN; NATIVE (OpenBLAS) on selected targets | OpenBLAS for desktop native targets (`linuxX64`, `mingwX64`, `macosArm64`) is experimental and unstable.            |

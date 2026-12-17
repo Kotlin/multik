@@ -9,6 +9,21 @@ import kotlin.reflect.KClass
 @PublishedApi
 internal expect inline fun <T : Any> dataTypeOf(type: KClass<out T>): DataType
 
+/** Throws [UnsupportedOperationException] for an element [type] that has no [DataType]. */
+@PublishedApi
+internal fun unsupportedElementType(type: KClass<*>): Nothing {
+    val mixedNumbers = if (type == Number::class) {
+        " Elements of mixed types, such as [1.0, 2], have the type Number: convert them to one type, " +
+            "for example with map { it.toDouble() }."
+    } else {
+        ""
+    }
+    throw UnsupportedOperationException(
+        "Unsupported element type ${type.simpleName}: expected Byte, Short, Int, Long, Float, Double, " +
+            "ComplexFloat or ComplexDouble.$mixedNumbers"
+    )
+}
+
 /**
  * Describes the element type of an [NDArray].
  *
@@ -76,6 +91,10 @@ public enum class DataType(public val nativeCode: Int, public val itemSize: Int,
 
         /**
          * Returns [DataType] by class of [element].
+         *
+         * On Kotlin/JS, the runtime class of a number is `Int` for a whole value in the `Int` range and `Double`
+         * otherwise: `1.0` gives [IntDataType], and the result is never [FloatDataType], [ShortDataType] or
+         * [ByteDataType]. When the element type is known, use [ofKClass].
          */
         public inline fun <T> of(element: T): DataType {
             requireNotNull(element) { "Cannot determine the data type of a null element." }

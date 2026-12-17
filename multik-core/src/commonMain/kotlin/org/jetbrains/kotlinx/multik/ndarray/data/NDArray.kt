@@ -86,8 +86,7 @@ public class NDArray<T, D : Dimension> constructor(
      *
      * @param copy whether to copy the whole backing buffer or only the visible elements.
      * @return a new array that does not share data with this one.
-     * @throws UnsupportedOperationException if this array is complex and [O] is a numeric type.
-     * @throws IllegalStateException if [O] is not a supported element type.
+     * @throws UnsupportedOperationException if [O] has no [DataType], or if this array is complex and [O] is numeric.
      */
     public inline fun <reified O : Any> toType(copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D> =
         toType(DataType.ofKClass(O::class), copy)

@@ -1,11 +1,18 @@
 package org.jetbrains.kotlinx.multik.openblas
 
 import java.io.FileNotFoundException
+import java.io.InputStream
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
+import java.nio.file.Paths
 
 internal actual fun libLoader(name: String): Loader = JvmLoader(name)
+
+private const val TEMP_DIR_PREFIX = "jni_multik"
+
+// Copies younger than this may belong to a run that has not loaded them yet.
+private const val STALE_COPY_AGE_MILLIS = 60_000L
 
 internal class JvmLoader(private val name: String) : Loader {
     override val isLoaded: Boolean
@@ -34,13 +41,6 @@ internal class JvmLoader(private val name: String) : Loader {
             else -> error("Unsupported architecture: $arch")
         }
 
-    private val libraryDir: Path by lazy {
-        val path = Files.createTempDirectory("jni_multik")
-        path.toFile().deleteOnExit()
-        path
-    }
-
-
     // Resolved lazily: on an unsupported platform os/arch throw, and load() reports that as a failed load.
     private val nativeNameLib by lazy {
         buildString {
@@ -65,15 +65,11 @@ internal class JvmLoader(private val name: String) : Loader {
         synchronized(lock) {
             if (_isLoaded) return true
 
-            var libraryPath: Path? = null
-
             return try {
                 val resource = System.mapLibraryName(nativeNameLib)
                 val inputStream = Loader::class.java.classLoader.getResourceAsStream("$prefixPath$resource")
                 if (inputStream != null) {
-                    libraryPath = libraryDir.resolve(resource)
-                    Files.copy(inputStream, libraryPath!!, StandardCopyOption.REPLACE_EXISTING)
-                    System.load(libraryPath.toString())
+                    inputStream.use { loadCopy(it, resource) }
                 } else {
                     System.loadLibrary(nativeNameLib)
                 }
@@ -87,9 +83,23 @@ internal class JvmLoader(private val name: String) : Loader {
                 false
             } catch (e: Throwable) {
                 println("Unknown error: ${e.message}")
-                libraryPath?.toFile()?.delete()
                 false
             }
+        }
+    }
+
+    // A loaded library outlives its file on Linux and macOS. Windows keeps the file of a loaded DLL,
+    // so a later run deletes it.
+    private fun loadCopy(input: InputStream, fileName: String) {
+        val tempDir = Paths.get(System.getProperty("java.io.tmpdir"))
+        if (os == "mingw") deleteStaleCopies(tempDir, fileName)
+        val dir = Files.createTempDirectory(tempDir, TEMP_DIR_PREFIX)
+        try {
+            val file = dir.resolve(fileName)
+            Files.copy(input, file)
+            System.load(file.toString())
+        } finally {
+            deleteCopy(dir, fileName)
         }
     }
 
@@ -119,4 +129,28 @@ internal class JvmLoader(private val name: String) : Loader {
             }
         }
     }
+}
+
+/** Deletes [fileName] in [dir], then [dir]. Does nothing if that fails, as for a DLL loaded on Windows. */
+private fun deleteCopy(dir: Path, fileName: String) {
+    try {
+        Files.deleteIfExists(dir.resolve(fileName))
+        Files.deleteIfExists(dir)
+    } catch (_: Exception) { }
+}
+
+/** Deletes the copies that earlier runs on Windows could not delete. Copies still loaded stay. */
+private fun deleteStaleCopies(tempDir: Path, fileName: String) {
+    val cutoff = System.currentTimeMillis() - STALE_COPY_AGE_MILLIS
+    try {
+        Files.newDirectoryStream(tempDir, "$TEMP_DIR_PREFIX*").use { dirs ->
+            for (dir in dirs) {
+                if (Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS) &&
+                    Files.getLastModifiedTime(dir, LinkOption.NOFOLLOW_LINKS).toMillis() < cutoff
+                ) {
+                    deleteCopy(dir, fileName)
+                }
+            }
+        }
+    } catch (_: Exception) { }
 }

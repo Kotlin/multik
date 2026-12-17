@@ -1372,9 +1372,60 @@ public fun <T : Number, D : Dimension> MultiArray<T, D>.sorted(): NDArray<T, D> 
 }
 
 /**
- * Returns the sum of all elements in the collection.
+ * Returns the sum of all elements in this array.
  */
-public fun <T : Number, D : Dimension> MultiArray<T, D>.sum(): T = mk.math.sum(this) // TODO: complex number
+public fun <T : Number, D : Dimension> MultiArray<T, D>.sum(): T = mk.math.sum(this)
+
+/**
+ * Returns the sum of all elements in this array, or zero if the array is empty.
+ *
+ * The real and imaginary parts are summed separately with compensated (Neumaier) summation.
+ *
+ * ```
+ * val a = mk.ndarray(mk[ComplexFloat(1f, 2f), ComplexFloat(3f, -1f)])
+ * a.sum() // 4.0+(1.0)i
+ * ```
+ */
+public fun <D : Dimension> MultiArray<ComplexFloat, D>.sum(): ComplexFloat {
+    val re = CompensatedFloatSum()
+    val im = CompensatedFloatSum()
+    if (consistent) {
+        val flat = data.getComplexFloatArray().getFlatArray()
+        for (i in flat.indices step 2) {
+            re += flat[i]
+            im += flat[i + 1]
+        }
+    } else {
+        for (element in this) {
+            re += element.re
+            im += element.im
+        }
+    }
+    return ComplexFloat(re.value, im.value)
+}
+
+/**
+ * Returns the sum of all elements in this array, or zero if the array is empty.
+ *
+ * The real and imaginary parts are summed separately with compensated (Neumaier) summation.
+ */
+public fun <D : Dimension> MultiArray<ComplexDouble, D>.sum(): ComplexDouble {
+    val re = CompensatedDoubleSum()
+    val im = CompensatedDoubleSum()
+    if (consistent) {
+        val flat = data.getComplexDoubleArray().getFlatArray()
+        for (i in flat.indices step 2) {
+            re += flat[i]
+            im += flat[i + 1]
+        }
+    } else {
+        for (element in this) {
+            re += element.re
+            im += element.im
+        }
+    }
+    return ComplexDouble(re.value, im.value)
+}
 
 /**
  * Returns the sum of all values produced by [selector] function applied to each element in the collection.
@@ -1780,8 +1831,7 @@ public enum class CopyStrategy { FULL, MEANINGFUL }
  *
  * @param copy whether to copy the full backing buffer or only meaningful elements.
  * @return a new [NDArray] with element type [O].
- * @throws UnsupportedOperationException if this array is complex and [O] is a numeric type.
- * @throws IllegalStateException if [O] is not a supported element type.
+ * @throws UnsupportedOperationException if [O] has no [DataType], or if this array is complex and [O] is numeric.
  * @see [CopyStrategy]
  */
 public inline fun <T, reified O : Any, D : Dimension> MultiArray<T, D>.toType(copy: CopyStrategy = CopyStrategy.FULL): NDArray<O, D> {
@@ -1951,3 +2001,60 @@ internal inline fun <reified T : Any> inferDataType(elements: List<T>): DataType
         ?: elements.firstOrNull()?.let { DataType.of(it) }
         ?: DataType.ofKClass(T::class)
 
+/**
+ * Neumaier summation of [Float] values; [value] is the sum so far.
+ *
+ * When a partial sum overflows, the state is halved and later values are scaled by [scale],
+ * so the result overflows only if the sum itself does.
+ */
+private class CompensatedFloatSum {
+    private var sum = 0f
+    private var compensation = 0f
+    private var scale = 1f
+
+    val value: Float
+        get() = (if (compensation.isFinite()) sum + compensation else sum) / scale
+
+    operator fun plusAssign(x: Float) {
+        var y = x * scale
+        var t = sum + y
+        if (t.isInfinite() && sum.isFinite() && y.isFinite()) {
+            sum /= 2
+            compensation /= 2
+            scale /= 2
+            y = x * scale
+            t = sum + y
+        }
+        compensation += if (abs(sum) >= abs(y)) sum - t + y else y - t + sum
+        sum = t
+    }
+}
+
+/**
+ * Neumaier summation of [Double] values; [value] is the sum so far.
+ *
+ * When a partial sum overflows, the state is halved and later values are scaled by [scale],
+ * so the result overflows only if the sum itself does.
+ */
+private class CompensatedDoubleSum {
+    private var sum = 0.0
+    private var compensation = 0.0
+    private var scale = 1.0
+
+    val value: Double
+        get() = (if (compensation.isFinite()) sum + compensation else sum) / scale
+
+    operator fun plusAssign(x: Double) {
+        var y = x * scale
+        var t = sum + y
+        if (t.isInfinite() && sum.isFinite() && y.isFinite()) {
+            sum /= 2
+            compensation /= 2
+            scale /= 2
+            y = x * scale
+            t = sum + y
+        }
+        compensation += if (abs(sum) >= abs(y)) sum - t + y else y - t + sum
+        sum = t
+    }
+}

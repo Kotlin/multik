@@ -7,7 +7,7 @@ Learn which engines are available and what limitations to expect on mobile targe
 
 <card-summary>
 Multik runs on Android and iOS.
-On Android, OpenBLAS is available on arm64-v8a devices; iOS uses the Kotlin engine.
+On Android, OpenBLAS is available on arm64-v8a, armeabi-v7a, and x86_64; iOS uses the Kotlin engine.
 </card-summary>
 
 <link-summary>
@@ -22,14 +22,14 @@ Multik can be used in mobile apps via Kotlin Multiplatform:
 - iOS - Kotlin/Native target.
 
 The recommended engine for mobile is **KOTLIN**, which provides the broadest compatibility.
-On Android, **DEFAULT** also uses OpenBLAS on `arm64-v8a` devices.
+On Android, **DEFAULT** also uses OpenBLAS on `arm64-v8a`, `armeabi-v7a`, and `x86_64`.
 
 ## Engine availability
 
-| Target       | Engines                            | Notes                                                                 |
-|--------------|------------------------------------|-----------------------------------------------------------------------|
-| Android      | DEFAULT, KOTLIN, NATIVE (OpenBLAS) | OpenBLAS supports `arm64-v8a` only; on other ABIs DEFAULT uses KOTLIN. |
-| iOS (Native) | KOTLIN                             | OpenBLAS is not available.                                            |
+| Target       | Engines                            | Notes                                                       |
+|--------------|------------------------------------|-------------------------------------------------------------|
+| Android      | DEFAULT, KOTLIN, NATIVE (OpenBLAS) | OpenBLAS supports `arm64-v8a`, `armeabi-v7a`, and `x86_64`. |
+| iOS (Native) | KOTLIN                             | OpenBLAS is not available.                                  |
 
 ## Dependencies
 
@@ -42,8 +42,8 @@ See [](installation.md) for Gradle examples.
 
 > **Notes:**
 >
-> With `multik-openblas` alone, the NATIVE engine throws `EngineMultikException` on ABIs other than `arm64-v8a`;
-> `multik-default` falls back to the Kotlin engine instead.
+> With `multik-openblas` alone, the NATIVE engine throws `EngineMultikException` where its library doesn't load,
+> such as on 32-bit `x86`; `multik-default` falls back to the Kotlin engine instead.
 > For iOS, the Kotlin engine is the only supported option.
 
 <seealso style="cards" title="Next steps">

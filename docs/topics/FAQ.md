@@ -82,8 +82,8 @@ and loaded via JNI. Subsequent calls are fast.
 Yes. Every Multik module publishes an Android artifact (AAR), so add the same dependencies as on other targets.
 
 - Android artifacts require **minSdk 28**.
-- The native engine ships a library for **`arm64-v8a`** only. On other ABIs (`x86_64` emulators, `armeabi-v7a`),
-  `multik-default` uses the Kotlin engine instead.
+- The native engine ships libraries for **`arm64-v8a`**, **`armeabi-v7a`**, and **`x86_64`**, so it also runs on
+  32-bit devices and on the `x86_64` emulator. There is no library for 32-bit `x86`.
 - Depend on `multik-default` or `multik-openblas`, not on `multik-openblas-jvm`. The `-jvm` artifact is built for the
   desktop JVM: it bundles desktop `.so` files that fail Android builds with `"libmultik_jni-linuxX64.so is not an ABI"`.
 
@@ -100,15 +100,15 @@ It is **not** available on iOS, JS, or WASM.
 
 ### Which Kotlin version do I need? {id="kotlin-version"}
 
-Multik is built with Kotlin 2.4, but it doesn't require it everywhere:
+Multik is built with Kotlin 2.5, but it doesn't require it everywhere:
 
-- **JVM and Android:** Kotlin **2.2** or newer.
-- **JS, WasmJS, and Native:** Kotlin **2.4** or newer. On these platforms, a project can't use libraries built with
+- **JVM and Android:** Kotlin **2.3** or newer.
+- **JS, WasmJS, and Native:** Kotlin **2.5** or newer. On these platforms, a project can't use libraries built with
   a newer Kotlin than its own.
 
 With an older Kotlin, the compiler ignores Multik on JS, WasmJS, and Native, so the build fails, usually with
 `Unresolved reference` errors for Multik declarations.
-**Fix:** update the Kotlin Gradle plugin of that project to 2.4 or newer.
+**Fix:** update the Kotlin Gradle plugin of that project to 2.5 or newer.
 
 ## Common pitfalls
 

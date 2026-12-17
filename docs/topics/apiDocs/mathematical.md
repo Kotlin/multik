@@ -19,8 +19,9 @@ The `mk.math` entry point provides element-wise mathematical operations and arra
 Functions are defined in the `Math` and `MathEx` interfaces; convenience extension functions on `MultiArray`
 are also available.
 
-Supported element types: `Byte`, `Short`, `Int`, `Long`, `Float`, `Double`, `ComplexFloat`, `ComplexDouble`
-(transcendental functions only support `Number`, `Float`, `ComplexFloat`, `ComplexDouble`).
+Supported element types: `Byte`, `Short`, `Int`, `Long`, `Float`, `Double`, `ComplexFloat`, `ComplexDouble`.
+Aggregation functions accept only the real types; to sum a complex array, use [`sum()`](sum.md).
+Transcendental functions support `Number`, `Float`, `ComplexFloat`, and `ComplexDouble` arrays.
 
 ## Aggregation functions
 

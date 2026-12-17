@@ -25,8 +25,7 @@ public interface LinAlg {
     /**
      * Raises a square matrix to a non-negative integer power by repeated matrix multiplication.
      *
-     * The input [mat] must be square. When [n] is 0, the result is the identity matrix
-     * with the same shape.
+     * When [n] is 0, the result is the identity matrix with the same shape.
      *
      * ```
      * val a = mk.ndarray(mk[mk[1, 1], mk[1, 0]])
@@ -38,6 +37,7 @@ public interface LinAlg {
      * @param mat a square numeric matrix.
      * @param n the exponent (non-negative integer).
      * @return a new [NDArray] of the same shape as [mat].
+     * @throws IllegalArgumentException if [mat] is not square or [n] is negative.
      * @see [inv] for computing the matrix inverse.
      */
     public fun <T : Number> pow(mat: MultiArray<T, D2>, n: Int): NDArray<T, D2>

@@ -1,5 +1,6 @@
 package org.jetbrains.kotlinx.multik.openblas.linalg
 
+import org.jetbrains.kotlinx.multik.api.ExperimentalMultikApi
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.openblas.NativeTestBase
@@ -14,6 +15,7 @@ import kotlin.test.assertFailsWith
 class NativeLinAlgErrorTest : NativeTestBase() {
 
     private val singular = mk.ndarray(mk[mk[1.0, 2.0], mk[2.0, 4.0]])
+    private val withNaN = mk.ndarray(mk[mk[1.0, Double.NaN], mk[3.0, 4.0]])
 
     @Test
     fun testSolveOfASingularMatrixThrowsArithmeticException() {
@@ -21,9 +23,26 @@ class NativeLinAlgErrorTest : NativeTestBase() {
         assertFailsWith<ArithmeticException> { NativeLinAlgEx.solve(singular, b) }
     }
 
+    @OptIn(ExperimentalMultikApi::class)
+    @Test
+    fun testSvdOfAMatrixWithNaNThrowsIllegalArgumentException() {
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.svd(withNaN) }
+    }
+
+    @Test
+    fun testEigOfAMatrixWithNaNThrowsIllegalArgumentException() {
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.eig(withNaN) }
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.eigVals(withNaN) }
+    }
+
     @Test
     fun testInvOfASingularMatrixThrowsArithmeticException() {
         assertFailsWith<ArithmeticException> { NativeLinAlgEx.inv(singular) }
+    }
+
+    @Test
+    fun testPowWithANegativeExponentThrowsIllegalArgumentException() {
+        assertFailsWith<IllegalArgumentException> { NativeLinAlg.pow(singular, -1) }
     }
 
     @Test
@@ -33,5 +52,6 @@ class NativeLinAlgErrorTest : NativeTestBase() {
         assertFailsWith<IllegalArgumentException> {
             NativeLinAlgEx.solve(mk.ndarray(mk[mk[1.0, 2.0, 3.0], mk[4.0, 5.0, 6.0]]), b)
         }
+        assertFailsWith<IllegalArgumentException> { NativeLinAlgEx.dotVV(b, mk.ndarray(mk[1.0, 2.0])) }
     }
 }
