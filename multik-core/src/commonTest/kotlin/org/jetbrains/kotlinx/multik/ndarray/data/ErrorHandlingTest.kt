@@ -69,6 +69,11 @@ class ErrorHandlingTest {
     }
 
     @Test
+    fun testZeroSliceStepIsIllegalArgument() {
+        assertFailsWith<IllegalArgumentException> { (0..2)..0 }
+    }
+
+    @Test
     fun testElementTypeWithoutDataTypeIsUnsupported() {
         val e = assertFailsWith<UnsupportedOperationException> { mk.ndarray(listOf<Number>(1.0, 2)) }
         assertContains(e.message.orEmpty(), "Number")

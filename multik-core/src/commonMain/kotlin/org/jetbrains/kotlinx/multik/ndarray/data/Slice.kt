@@ -47,8 +47,9 @@ public val sl.bounds: Slice
 /**
  * Defines a range with a step for array slicing, similar to Python's `slice(start, stop, step)`.
  *
- * Internally, `-1` for [start] or [stop] acts as a boundary placeholder meaning "from the beginning"
- * or "to the end" of the axis respectively.
+ * In [start] and [stop], `-1` means "from the beginning" and "to the end" of the axis, as [sl.first] and [sl.last] do:
+ * `Slice(2, -1, 1)` and `2..-1` both run from index 2 to the end. Kotlin turns `0 until 0` into `0..-1`, so it
+ * selects the whole axis; `0.r until 0` selects nothing.
  *
  * ```
  * val s = Slice(1, 5, 2) // elements at indices 1, 3, 5
@@ -56,13 +57,14 @@ public val sl.bounds: Slice
  * a[s] // [20, 40, 60]
  * ```
  *
+ * @throws IllegalArgumentException if [step] is not positive.
  * @see [sl]
  * @see [RInt]
  */
 public class Slice(start: Int, stop: Int, step: Int) : Indexing, ClosedRange<Int> {
 
     init {
-        if (step == 0 && start != 0 && stop != 0) throw IllegalArgumentException("Step must be non-zero.")
+        if (step == 0) throw IllegalArgumentException("Step must be non-zero.")
         if (step == Int.MIN_VALUE) throw IllegalArgumentException("Step must be greater than Int.MIN_VALUE to avoid overflow on negation.")
     }
 
@@ -145,9 +147,9 @@ public value class RInt(internal val data: Int) : Indexing {
     public operator fun rangeTo(that: RInt): Slice = Slice(data, that.data, 1)
     public operator fun rangeTo(that: Int): Slice = Slice(data, that, 1)
 
-    public infix fun until(that: RInt): Slice = Slice(data, that.data - 1, 1)
+    public infix fun until(that: RInt): Slice = until(that.data)
 
-    public infix fun until(that: Int): Slice = Slice(data, that - 1, 1)
+    public infix fun until(that: Int): Slice = if (that <= data) emptySlice() else Slice(data, that - 1, 1)
 }
 
 /**
@@ -171,3 +173,5 @@ public operator fun Int.rangeTo(that: RInt): Slice = Slice(this, that.data, 1)
 public operator fun IntRange.rangeTo(step: Int): Slice {
     return Slice(this.first, this.last, step)
 }
+
+private fun emptySlice(): Slice = Slice(1, 0, 1)
