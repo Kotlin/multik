@@ -3,12 +3,14 @@ package org.jetbrains.kotlinx.multik_kotlin.math
 import org.jetbrains.kotlinx.multik.api.identity
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
+import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.kotlin.math.KEMath
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 import org.jetbrains.kotlinx.multik.ndarray.data.D1
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.times
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -129,6 +131,14 @@ class KEMathTest {
     @Test
     fun testCumSumWithoutAxis() {
         assertEquals(mk.ndarray(mk[1, 3, 6, 10]), mk.math.cumSum(mk.ndarray(mk[mk[1, 2], mk[3, 4]])))
+    }
+
+    @Test
+    fun testSumAndCumSumAlongAnAxisWhenAnotherAxisIsEmpty() {
+        val a = mk.zeros<Int>(2, 0)
+
+        assertContentEquals(intArrayOf(0), mk.math.sumD2(a, axis = 0).shape)
+        assertContentEquals(intArrayOf(2, 0), mk.math.cumSum(a, axis = 0).shape)
     }
 
     @Test

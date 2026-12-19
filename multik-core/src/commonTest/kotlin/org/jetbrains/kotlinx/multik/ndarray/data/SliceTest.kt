@@ -6,8 +6,11 @@ import org.jetbrains.kotlinx.multik.api.d4array
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.api.ndarrayOf
+import org.jetbrains.kotlinx.multik.api.zeros
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -58,6 +61,58 @@ class SliceTest {
         assertEquals(mk.ndarray(mk[mk[mk[5]]]), a[0 until 1, 1, 0 until 1, (1 until 2)..1])
         assertEquals(mk.ndarray(mk[mk[7]]), a[0 until 1, 1, 1, 1 until 2])
         assertEquals(mk.ndarrayOf(6), a[0 until 1, 1, 1, 0])
+    }
+
+    @Test
+    fun testMinusOneEndsARangeAtTheEndOfTheAxis() {
+        val a = mk.ndarrayOf(1, 2, 3)
+        val m = mk.d2array(3, 3) { it }
+
+        assertEquals(mk.ndarrayOf(2, 3), a[1..-1])
+        assertEquals(mk.ndarray(mk[mk[1, 2], mk[4, 5]]), m[0..1, 1..-1])
+    }
+
+    @Test
+    fun testRangeThatSelectsNoIndexIsEmpty() {
+        val a = mk.ndarrayOf(1, 2, 3)
+        val m = mk.d2array(3, 3) { it }
+
+        assertTrue(a[0.r until 0].isEmpty())
+        assertTrue(a[5 until 5].isEmpty())
+        assertTrue(a[3..sl.last].isEmpty())
+        assertContentEquals(intArrayOf(0, 2), m[0.r until 0, 0..1].shape)
+    }
+
+    @Test
+    fun testEmptyRangeKeepsTheOtherAxes() {
+        val m = mk.d2array(2, 3) { it }
+
+        assertContentEquals(intArrayOf(0, 3), m[1 until 1].shape)
+        assertContentEquals(intArrayOf(2, 0), m.slice<Int, D2, D2>(1 until 1, axis = 1).shape)
+    }
+
+    @Test
+    fun testSlicingAnEmptyAxis() {
+        val a = mk.zeros<Int>(0)
+        val m = mk.zeros<Int>(0, 3)
+
+        assertTrue(a[0 until 0].isEmpty())
+        assertTrue(a[sl.bounds].isEmpty())
+        assertContentEquals(intArrayOf(0, 3), m[sl.bounds].shape)
+        assertContentEquals(intArrayOf(0, 2), m[0 until 0, 0..1].shape)
+    }
+
+    @Test
+    fun testRangePastTheEndOfTheAxisThrows() {
+        val a = mk.ndarrayOf(1, 2, 3, 4, 5)
+        val view = a[0..2]
+        val m = mk.d2array(3, 3) { it }
+
+        assertFailsWith<IllegalStateException> { view[0..3] }
+        assertFailsWith<IllegalStateException> { view[sl.first..3] }
+        assertFailsWith<IllegalStateException> { a[(1..5)..2] }
+        assertFailsWith<IllegalStateException> { m[0..1, 0..3] }
+        assertEquals(mk.ndarrayOf(1, 3, 5), a[(0..5)..2])
     }
 
     @Test

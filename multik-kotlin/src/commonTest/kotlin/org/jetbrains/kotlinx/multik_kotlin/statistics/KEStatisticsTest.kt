@@ -3,12 +3,14 @@ package org.jetbrains.kotlinx.multik_kotlin.statistics
 import org.jetbrains.kotlinx.multik.api.arange
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
+import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.kotlin.stat.KEStatistics
 import org.jetbrains.kotlinx.multik.ndarray.data.DN
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.NDArray
 import org.jetbrains.kotlinx.multik.ndarray.data.initMemoryView
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 class KEStatisticsTest {
@@ -70,5 +72,10 @@ class KEStatisticsTest {
         // Verify the result shape: removing axis 0 from [2,2,2,2,2] gives [2,2,2,2]
         assertEquals(4, result.shape.size)
         assertEquals(intArrayOf(2, 2, 2, 2).toList(), result.shape.toList())
+    }
+
+    @Test
+    fun testMeanAlongAnAxisWhenAnotherAxisIsEmpty() {
+        assertContentEquals(intArrayOf(0), mk.stat.meanD2(mk.zeros<Int>(2, 0), axis = 0).shape)
     }
 }

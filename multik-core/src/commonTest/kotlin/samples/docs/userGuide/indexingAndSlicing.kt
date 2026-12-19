@@ -92,7 +92,7 @@ class IndexingAndSlicing {
     fun nd_slicing() {
         // SampleStart
         val e = mk.d3array(2, 3, 4) { it }
-        val view = e.slice<Int, D3, D2>(mapOf(0 to 0..1.r, 2 to (0..2).toSlice()))
+        val view = e.slice<Int, D3, D2>(mapOf(0 to 0.r, 2 to (0..2).toSlice()))
         // axis 0 is indexed, axis 2 is sliced, axis 1 is kept as full slice
         // SampleEnd
     }

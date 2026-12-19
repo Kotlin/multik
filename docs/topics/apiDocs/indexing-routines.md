@@ -176,6 +176,11 @@ val s = t.slice<Int, D3, D2>(mapOf(0 to 0.r, 2 to (0..2).toSlice()))
 
 * **Slicing returns a view**, not a copy. Mutating a slice modifies the original array. Call `deepCopy()` to detach.
 * **Negative indices are not supported.** Use `shape[axis] - k` explicitly.
+* **Every selected index must be inside the axis.** On an axis of size 3, `0..3` throws `IllegalStateException`,
+  while a range that selects no index, such as `1 until 1` or `3..sl.last`, gives an empty view.
+* **`-1` as the end of a range means the end of the axis**, as `sl.last` does: `2..-1` runs from 2 to the end.
+  Kotlin turns `0 until 0` and `0..<0` into `0..-1`, so they select the whole axis;
+  when the end is computed and can be 0, write `0.r until n`.
 * `step` in `Slice` must be **positive**. Reverse iteration is not supported through slicing — use `reversed()` instead.
 
 <seealso style="cards">

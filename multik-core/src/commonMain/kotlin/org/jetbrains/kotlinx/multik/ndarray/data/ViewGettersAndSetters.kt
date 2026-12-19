@@ -52,7 +52,7 @@ public class ReadableView<T>(private val base: MultiArray<T, DN>) {
  * @throws IndexOutOfBoundsException if [index] is out of range for [axis].
  */
 public fun <T, D : Dimension, M : Dimension> MultiArray<T, D>.view(index: Int, axis: Int = 0): MultiArray<T, M> {
-    checkBounds(index in 0 until shape[axis], index, axis, axis)
+    checkBounds(index in 0 until shape[axis], index, axis, shape[axis])
     return NDArray(
         data, offset + strides[axis] * index, shape.remove(axis),
         strides.remove(axis), dimensionOf(this.dim.d - 1), base ?: this
@@ -158,17 +158,30 @@ public operator fun <T> MultiArray<T, D4>.get(ind1: Int, ind2: Int, ind3: Int): 
 // =================================== Slicing ===================================
 // Slice functions return views into the original data buffer (no copy).
 
+private fun Slice.firstIndex(): Int = if (start == -1) 0 else start
+
+private fun Slice.lengthAlong(axis: Int, size: Int): Int {
+    val first = firstIndex()
+    val bound = if (stop == -1) size - 1 else stop
+    if (first > bound) return 0
+    check(first >= 0) { "Slice $this starts at index $first, out of bounds for axis $axis with size $size" }
+    val last = first + (bound - first) / step * step
+    check(last < size) { "Slice $this selects index $last, out of bounds for axis $axis with size $size" }
+    return (last - first) / step + 1
+}
+
 /**
  * Returns a view of this array sliced along a single [axis] using the given range.
  *
  * The returned view shares the underlying data. Use `-1` as start/stop sentinel values
- * (via [sl.first]/[sl.last]) to indicate axis boundaries.
+ * (via [sl.first]/[sl.last]) to indicate axis boundaries. A range that selects no index gives a view
+ * of size 0 along [axis]; the other axes keep their sizes.
  *
  * @param inSlice the range to slice (supports [Slice], [IntRange]).
  * @param axis the axis to slice along (default 0).
  * @return a view with the sliced axis.
  * @throws IllegalArgumentException if [axis] is out of bounds.
- * @throws IllegalStateException if start or stop indices are out of range.
+ * @throws IllegalStateException if the range selects an index outside [axis].
  */
 public fun <T, D : Dimension, O : Dimension> MultiArray<T, D>.slice(
     inSlice: ClosedRange<Int>,
@@ -177,32 +190,13 @@ public fun <T, D : Dimension, O : Dimension> MultiArray<T, D>.slice(
     require(axis in 0 until this.dim.d) { "axis out of bounds: $axis" }
 
     val slice = inSlice.toSlice()
+    val length = slice.lengthAlong(axis, shape[axis])
 
-    val actualFrom = if (slice.start != -1) {
-        check(slice.start > -1) { "slicing start index must be positive, but was ${slice.start}" }
-        slice.start
-    } else {
-        0
-    }
-
-    val actualTo = if (slice.stop != -1) {
-        check(slice.stop <= shape[axis]) { "slicing end index out of bounds: ${slice.stop} > ${shape[axis]}" }
-        slice.stop
-    } else {
-        check(shape[axis] > actualFrom) { "slicing start index out of bounds: $actualFrom >= ${shape[axis]}" }
-        shape[axis] - 1
-    }
-
+    val sliceShape = shape.copyOf().apply { this[axis] = length }
     val sliceStrides = strides.copyOf().apply { this[axis] *= slice.step }
-    val sliceShape = if (actualFrom > actualTo) {
-        intArrayOf(0)
-    } else {
-        shape.copyOf().apply {
-            this[axis] = (actualTo - actualFrom + slice.step) / slice.step
-        }
-    }
+    val sliceOffset = if (length == 0) offset else offset + slice.firstIndex() * strides[axis]
     return NDArray(
-        data, offset + actualFrom * strides[axis],
+        data, sliceOffset,
         sliceShape, sliceStrides, dimensionOf(sliceShape.size),
         base ?: this
     )
@@ -217,7 +211,8 @@ public fun <T, D : Dimension, O : Dimension> MultiArray<T, D>.slice(
  *
  * @param indexing map from axis index to [Slice] or [RInt].
  * @return a view with potentially reduced dimensionality.
- * @throws IllegalArgumentException if any axis is out of bounds or any index is out of range.
+ * @throws IllegalArgumentException if an axis or an [RInt] index is out of bounds.
+ * @throws IllegalStateException if a [Slice] selects an index outside its axis.
  */
 public fun <T, D : Dimension, O : Dimension> MultiArray<T, D>.slice(indexing: Map<Int, Indexing>): NDArray<T, O> {
     var newOffset = offset
@@ -237,24 +232,10 @@ public fun <T, D : Dimension, O : Dimension> MultiArray<T, D>.slice(indexing: Ma
 
             is Slice -> {
                 val index = ind.value as Slice
+                val length = index.lengthAlong(ind.key, shape[ind.key])
 
-                val actualFrom = if (index.start != -1) {
-                    check(index.start > -1) { "slicing start index must be positive, but was ${index.start}" }
-                    index.start
-                } else {
-                    0
-                }
-
-                val actualTo = if (index.stop != -1) {
-                    check(index.stop <= shape[ind.key]) { "slicing end index out of bounds: ${index.stop} > ${shape[ind.key]}" }
-                    index.stop
-                } else {
-                    check(shape[ind.key] > index.start) { "slicing start index out of bounds: $actualFrom >= ${shape[ind.key]}" }
-                    shape[ind.key] - 1
-                }
-
-                newOffset += actualFrom * newStrides[ind.key]
-                newShape[ind.key] = if (actualFrom > actualTo) 0 else (actualTo - actualFrom + index.step) / index.step
+                if (length > 0) newOffset += index.firstIndex() * newStrides[ind.key]
+                newShape[ind.key] = length
                 newStrides[ind.key] *= index.step
             }
         }
@@ -515,7 +496,7 @@ public class WritableView<T>(private val base: MutableMultiArray<T, DN>) {
 public inline fun <T, D : Dimension, reified M : Dimension> MultiArray<T, D>.writableView(
     index: Int, axis: Int = 0
 ): MutableMultiArray<T, M> {
-    checkBounds(index in 0 until shape[axis], index, axis, axis)
+    checkBounds(index in 0 until shape[axis], index, axis, shape[axis])
     val rank = this.dim.d - 1
     val viewDim: M = if (M::class == DN::class) DN(rank) as M else dimensionOf(rank)
     return NDArray(

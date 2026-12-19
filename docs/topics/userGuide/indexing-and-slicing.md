@@ -62,6 +62,9 @@ c[0..<3]  // [10, 20, 30]
 
 <!---END-->
 
+A range must stay within the axis: `c[0..5]` throws `IllegalStateException`.
+A range that selects no index, such as `c[2..<2]`, gives an empty array.
+
 You can also specify a step using the `..` operator again:
 
 <!---FUN step_slicing-->
@@ -107,6 +110,10 @@ val tail = c[2..sl.last]  // [30, 40, 50]
 
 <!---END-->
 
+An end of `-1` also means the end of the axis: `c[2..-1]` is the same as `c[2..sl.last]`.
+Kotlin turns `0 until 0` and `0..<0` into `0..-1`, so they select the whole axis.
+When the end is computed and can be 0, write `0.r until n`.
+
 ## Keeping or reducing dimensions
 
 Indexing with an `Int` removes the corresponding axis.
@@ -140,7 +147,7 @@ For ND arrays, you can provide a map of axis to slice or index:
 
 ```kotlin
 val e = mk.d3array(2, 3, 4) { it }
-val view = e.slice<Int, D3, D2>(mapOf(0 to 0..1.r, 2 to (0..2).toSlice()))
+val view = e.slice<Int, D3, D2>(mapOf(0 to 0.r, 2 to (0..2).toSlice()))
 // axis 0 is indexed, axis 2 is sliced, axis 1 is kept as full slice
 ```
 
