@@ -232,11 +232,16 @@ internal inline fun <T : Number> randData(
         f = from.toDouble()
         u = until.toDouble()
     }
+    // On Kotlin/JS the type checks alone match any number, so dtype selects the generator.
     return when {
-        from is Int && until is Int -> initMemoryView(size, dtype) { random.nextInt(from, until) }
-        from is Long && until is Long -> initMemoryView(size, dtype) { random.nextLong(from, until) }
-        from is Float && until is Float -> initMemoryView(size, dtype) { random.nextDouble(f, u).toFloat() }
-        from is Double && until is Double -> initMemoryView(size, dtype) { random.nextDouble(from, until) }
+        dtype == DataType.IntDataType && from is Int && until is Int ->
+            initMemoryView(size, dtype) { random.nextInt(from, until) }
+        dtype == DataType.LongDataType && from is Long && until is Long ->
+            initMemoryView(size, dtype) { random.nextLong(from, until) }
+        dtype == DataType.FloatDataType && from is Float && until is Float ->
+            initMemoryView(size, dtype) { random.nextDouble(f, u).toFloat() }
+        dtype == DataType.DoubleDataType && from is Double && until is Double ->
+            initMemoryView(size, dtype) { random.nextDouble(from, until) }
         else -> throw UnsupportedOperationException(
             "Cannot draw random values in [$from, $until): the bounds must both be Int, Long, Float or Double."
         )
