@@ -1,5 +1,6 @@
 #include <cmath>
 #include <cstring>
+#include <type_traits>
 #include "mk_math.h"
 
 void index_increment(int *, const int *, int);
@@ -573,32 +574,46 @@ void array_cumsum(const void *arr, void *out, int offset, int size,
   }
 }
 
-template<typename T>
-void array_cumsum(const T *arr, T *out, int offset, int size) {
+template<typename T, bool = std::is_integral<T>::value>
+struct CumSum {
   double accum = 0;
   double compens = 0;
-  for (int i = offset; i < size + offset; ++i) {
-	double y = arr[i] - compens;
+
+  T add(T value) {
+	double y = value - compens;
 	double t = accum + y;
 	compens = (t - accum) - y;
 	accum = t;
-	*(out + i) = static_cast<T>(accum);
+	return static_cast<T>(accum);
+  }
+};
+
+template<typename T>
+struct CumSum<T, true> {
+  std::make_unsigned_t<T> accum = 0;
+
+  T add(T value) {
+	accum += static_cast<std::make_unsigned_t<T>>(value);
+	return static_cast<T>(accum);
+  }
+};
+
+template<typename T>
+void array_cumsum(const T *arr, T *out, int offset, int size) {
+  CumSum<T> sum;
+  for (int i = offset; i < size + offset; ++i) {
+	*(out + i) = sum.add(arr[i]);
   }
 }
 
 template<typename T>
 void array_cumsum(const T *arr, T *out, int offset, int size, int dim, const int *shape, const int *strides) {
-  double accum = 0;
-  double compens = 0;
+  CumSum<T> sum;
   int *index = new int[dim];
   memset(index, 0, dim * 4);
   for (int i = 0; i < size; ++i) {
 	int p = array_ptr(offset, index, strides, dim);
-	double y = arr[p] - compens;
-	double t = accum + y;
-	compens = (t - accum) - y;
-	accum = t;
-	*(out + i) = static_cast<T>(accum);
+	*(out + i) = sum.add(arr[p]);
 	index_increment(index, shape, dim);
   }
   delete[] index;

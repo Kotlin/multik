@@ -239,6 +239,8 @@ internal object KEMath : Math {
     override fun <T : Number> sumDN(a: MultiArray<T, DN>, axis: Int): NDArray<T, DN> = sum(a, axis)
 
     override fun <T : Number, D : Dimension> cumSum(a: MultiArray<T, D>): D1Array<T> {
+        if (a.dtype != DataType.FloatDataType && a.dtype != DataType.DoubleDataType) return integerCumSum(a)
+
         val ret = D1Array<Double>(
             initMemoryView(a.size, DataType.DoubleDataType),
             shape = intArrayOf(a.size),
@@ -279,6 +281,17 @@ internal fun IntArray.remove(pos: Int): IntArray = when (pos) {
     0 -> sliceArray(1..lastIndex)
     lastIndex -> sliceArray(0 until lastIndex)
     else -> sliceArray(0 until pos) + sliceArray(pos + 1..lastIndex)
+}
+
+private fun <T : Number, D : Dimension> integerCumSum(a: MultiArray<T, D>): D1Array<T> {
+    val ret = D1Array<Long>(initMemoryView(a.size, DataType.LongDataType), shape = intArrayOf(a.size), dim = D1)
+    var ind = 0
+    var accum = 0L
+    for (el in a) {
+        accum += el.toLong()
+        ret[ind++] = accum
+    }
+    return ret.toType(a.dtype)
 }
 
 private fun <T : Number, D : Dimension> summation(a: MultiArray<T, D>): T = when (a.dtype) {

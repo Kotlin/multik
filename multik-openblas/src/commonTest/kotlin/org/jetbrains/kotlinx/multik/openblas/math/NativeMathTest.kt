@@ -7,6 +7,7 @@ import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
+import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.openblas.*
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.math.*
@@ -114,6 +115,36 @@ class NativeMathTest : NativeTestBase() {
         val a = mk.ndarray(mk[mk[1.0, 2.0], mk[3.0, 4.0]])
         val result = NativeMath.cumSum(a)
         assertFloatingNDArray(mk.ndarray(mk[1.0, 3.0, 6.0, 10.0]), result)
+    }
+
+    @Test
+    fun testCumSumKeepsLongPrecision() {
+        val big = 1L shl 53
+        checkCumSum(listOf(big, 1L, 1L), listOf(big, big + 1L, big + 2L))
+    }
+
+    @Test
+    fun testCumSumWrapsOnIntegerOverflow() {
+        checkCumSum(
+            listOf(Byte.MAX_VALUE, Byte.MAX_VALUE, Byte.MIN_VALUE),
+            listOf(Byte.MAX_VALUE, (-2).toByte(), (Byte.MAX_VALUE - 1).toByte())
+        )
+        checkCumSum(
+            listOf(Short.MAX_VALUE, Short.MAX_VALUE, Short.MIN_VALUE),
+            listOf(Short.MAX_VALUE, (-2).toShort(), (Short.MAX_VALUE - 1).toShort())
+        )
+        checkCumSum(listOf(Int.MAX_VALUE, Int.MAX_VALUE, Int.MIN_VALUE), listOf(Int.MAX_VALUE, -2, Int.MAX_VALUE - 1))
+        checkCumSum(
+            listOf(Long.MAX_VALUE, Long.MAX_VALUE, Long.MIN_VALUE),
+            listOf(Long.MAX_VALUE, -2L, Long.MAX_VALUE - 1L)
+        )
+    }
+
+    private inline fun <reified T : Number> checkCumSum(values: List<T>, expected: List<T>) {
+        val view = mk.ndarray(expected.zip(values) { sum, value -> listOf(sum, value) })[0..values.lastIndex, 1]
+
+        assertEquals(mk.ndarray(expected), NativeMath.cumSum(mk.ndarray(values)))
+        assertEquals(mk.ndarray(expected), NativeMath.cumSum(view))
     }
 
     // --- exp ---
