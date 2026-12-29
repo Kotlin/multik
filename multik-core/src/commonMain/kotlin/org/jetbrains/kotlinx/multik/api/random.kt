@@ -225,25 +225,15 @@ internal inline fun <T : Number> fRand(dtype: DataType): () -> T {
 internal inline fun <T : Number> randData(
     from: T, until: T, size: Int, dtype: DataType, gen: Random? = null
 ): MemoryView<T> {
-    var f = 0.0
-    var u = 0.0
     val random = gen ?: Random.Default
-    if (from is Float && until is Float) {
-        f = from.toDouble()
-        u = until.toDouble()
-    }
-    // On Kotlin/JS the type checks alone match any number, so dtype selects the generator.
-    return when {
-        dtype == DataType.IntDataType && from is Int && until is Int ->
-            initMemoryView(size, dtype) { random.nextInt(from, until) }
-        dtype == DataType.LongDataType && from is Long && until is Long ->
-            initMemoryView(size, dtype) { random.nextLong(from, until) }
-        dtype == DataType.FloatDataType && from is Float && until is Float ->
-            initMemoryView(size, dtype) { random.nextDouble(f, u).toFloat() }
-        dtype == DataType.DoubleDataType && from is Double && until is Double ->
-            initMemoryView(size, dtype) { random.nextDouble(from, until) }
+    return when (dtype) {
+        DataType.IntDataType -> initMemoryView(size, dtype) { random.nextInt(from.toInt(), until.toInt()) }
+        DataType.LongDataType -> initMemoryView(size, dtype) { random.nextLong(from.toLong(), until.toLong()) }
+        DataType.FloatDataType ->
+            initMemoryView(size, dtype) { random.nextDouble(from.toDouble(), until.toDouble()).toFloat() }
+        DataType.DoubleDataType -> initMemoryView(size, dtype) { random.nextDouble(from.toDouble(), until.toDouble()) }
         else -> throw UnsupportedOperationException(
-            "Cannot draw random values in [$from, $until): the bounds must both be Int, Long, Float or Double."
+            "Cannot draw random values of ${dtype.name} in [$from, $until): only Int, Long, Float and Double are supported."
         )
     } as MemoryView<T>
 }
