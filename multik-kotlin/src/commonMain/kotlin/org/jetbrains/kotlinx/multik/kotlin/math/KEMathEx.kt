@@ -45,7 +45,7 @@ internal object KEMathEx : MathEx {
         mathOperation(a) { it: Float -> ln(it) }
 
     override fun <D : Dimension> logCF(a: MultiArray<ComplexFloat, D>): NDArray<ComplexFloat, D> =
-        mathOperation(a) { ComplexFloat(ln(hypot(it.re, it.im)), it.angle()) }
+        mathOperation(a) { ComplexFloat(ln(hypot(it.re.toDouble(), it.im.toDouble())).toFloat(), it.angle()) }
 
     override fun <D : Dimension> logCD(a: MultiArray<ComplexDouble, D>): NDArray<ComplexDouble, D> =
         mathOperation(a) { ComplexDouble(ln(hypot(it.re, it.im)), it.angle()) }

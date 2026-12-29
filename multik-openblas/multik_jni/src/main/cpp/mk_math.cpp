@@ -288,9 +288,9 @@ void array_log_double(double *arr, int size) {
 // Not std::hypot: linked with glibc 2.35 or newer, it makes the library require glibc 2.35.
 void array_log_complex_float(float *arr, int size) {
   for (int i = 0; i < size; i += 2) {
-	float abs = std::abs(std::complex<float>(arr[i], arr[i + 1]));
+	double abs = std::abs(std::complex<double>(arr[i], arr[i + 1]));
 	float angle = std::atan2(arr[i + 1], arr[i]);
-	arr[i] = std::log(abs);
+	arr[i] = static_cast<float>(std::log(abs));
 	arr[i + 1] = angle;
   }
 }

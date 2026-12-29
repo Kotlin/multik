@@ -193,6 +193,9 @@ class NativeMathTest : NativeTestBase() {
                 ComplexFloat(46.398277f, 0.7853982f)]
         )
         assertComplexFloatingNDArray(expected, NativeMathEx.logCF(a), epsilon = 1e-5f)
+
+        val nearOne = NativeMathEx.logCF(mk.ndarray(mk[ComplexFloat(1f, 1e-3f)]))
+        assertFloatingNumber(4.999998e-7f, nearOne.data[0].re, epsilon = 1e-12f)
     }
 
     @Test

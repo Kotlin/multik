@@ -151,11 +151,14 @@ class KEMathTest {
 
     @Test
     fun testLogOfComplexFloat() {
-        val a = mk.ndarray(mk[ComplexFloat(3f, 4f), ComplexFloat(1f, -1f), ComplexFloat(1e20f, 1e20f)])
+        val a = mk.ndarray(
+            mk[ComplexFloat(3f, 4f), ComplexFloat(1f, -1f), ComplexFloat(1e20f, 1e20f), ComplexFloat(1f, 1e-3f)]
+        )
         val log = KEMathEx.logCF(a)
         assertClose(ComplexFloat(1.6094379f, 0.9272952f), log[0])
         assertClose(ComplexFloat(0.3465736f, -0.7853982f), log[1])
         assertClose(ComplexFloat(46.398277f, 0.7853982f), log[2])
+        assertEquals(4.999998e-7f, log[3].re, 1e-12f)
     }
 
     @Test
