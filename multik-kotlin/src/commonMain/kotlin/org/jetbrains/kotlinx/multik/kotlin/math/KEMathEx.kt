@@ -13,6 +13,7 @@ import kotlin.jvm.JvmName
 import kotlin.math.cos
 import kotlin.math.cosh
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sinh
@@ -44,10 +45,10 @@ internal object KEMathEx : MathEx {
         mathOperation(a) { it: Float -> ln(it) }
 
     override fun <D : Dimension> logCF(a: MultiArray<ComplexFloat, D>): NDArray<ComplexFloat, D> =
-        mathOperation(a) { ComplexFloat(it.abs(), it.angle()) }
+        mathOperation(a) { ComplexFloat(ln(hypot(it.re.toDouble(), it.im.toDouble())).toFloat(), it.angle()) }
 
     override fun <D : Dimension> logCD(a: MultiArray<ComplexDouble, D>): NDArray<ComplexDouble, D> =
-        mathOperation(a) { ComplexDouble(it.abs(), it.angle()) }
+        mathOperation(a) { ComplexDouble(ln(hypot(it.re, it.im)), it.angle()) }
 
     override fun <T : Number, D : Dimension> sin(a: MultiArray<T, D>): NDArray<Double, D> =
         mathOperation(a) { sin(it) }
@@ -68,10 +69,10 @@ internal object KEMathEx : MathEx {
         mathOperation(a) { it: Float -> cos(it) }
 
     override fun <D : Dimension> cosCF(a: MultiArray<ComplexFloat, D>): NDArray<ComplexFloat, D> =
-        mathOperation(a) { ComplexFloat(cos(it.re) * cosh(it.im), sin(it.re) * sinh(it.im)) }
+        mathOperation(a) { ComplexFloat(cos(it.re) * cosh(it.im), -sin(it.re) * sinh(it.im)) }
 
     override fun <D : Dimension> cosCD(a: MultiArray<ComplexDouble, D>): NDArray<ComplexDouble, D> =
-        mathOperation(a) { ComplexDouble(cos(it.re) * cosh(it.im), sin(it.re) * sinh(it.im)) }
+        mathOperation(a) { ComplexDouble(cos(it.re) * cosh(it.im), -sin(it.re) * sinh(it.im)) }
 
     private fun <T : Number, D : Dimension> mathOperation(
         a: MultiArray<T, D>, function: (Double) -> Double

@@ -186,17 +186,27 @@ class NativeMathTest : NativeTestBase() {
     }
 
     @Test
-    fun `logCF does not crash and returns correct size`() {
-        val a = mk.d1array(3) { ComplexFloat(1.0f + it, 0.5f + it) }
-        val result = NativeMathEx.logCF(a)
-        assertEquals(a.size, result.size)
+    fun testLogOfComplexFloat() {
+        val a = mk.ndarray(mk[ComplexFloat(3f, 4f), ComplexFloat(1f, -1f), ComplexFloat(1e20f, 1e20f)])
+        val expected = mk.ndarray(
+            mk[ComplexFloat(1.6094379f, 0.9272952f), ComplexFloat(0.3465736f, -0.7853982f),
+                ComplexFloat(46.398277f, 0.7853982f)]
+        )
+        assertComplexFloatingNDArray(expected, NativeMathEx.logCF(a), epsilon = 1e-5f)
+
+        val nearOne = NativeMathEx.logCF(mk.ndarray(mk[ComplexFloat(1f, 1e-3f)]))
+        assertFloatingNumber(4.999998e-7f, nearOne.data[0].re, epsilon = 1e-12f)
     }
 
     @Test
-    fun `logCD does not crash and returns correct size`() {
-        val a = mk.d1array(3) { ComplexDouble(1.0 + it, 0.5 + it) }
-        val result = NativeMathEx.logCD(a)
-        assertEquals(a.size, result.size)
+    fun testLogOfComplexDouble() {
+        val a = mk.ndarray(mk[ComplexDouble(3.0, 4.0), ComplexDouble(1.0, -1.0), ComplexDouble(1e200, 1e200)])
+        val expected = mk.ndarray(
+            mk[ComplexDouble(1.6094379124341003, 0.9272952180016122),
+                ComplexDouble(0.34657359027997264, -0.7853981633974483),
+                ComplexDouble(460.8635921890891, 0.7853981633974483)]
+        )
+        assertComplexFloatingNDArray(expected, NativeMathEx.logCD(a), epsilon = 1e-12)
     }
 
     // --- sin ---
@@ -249,9 +259,19 @@ class NativeMathTest : NativeTestBase() {
     }
 
     @Test
-    fun `cosCD does not crash and returns correct size`() {
-        val a = mk.d1array(3) { ComplexDouble(0.5 * (it + 1), 0.3 * (it + 1)) }
-        val result = NativeMathEx.cosCD(a)
-        assertEquals(a.size, result.size)
+    fun testCosOfComplexFloat() {
+        val a = mk.ndarray(mk[ComplexFloat(1f, 1f), ComplexFloat(3f, 4f)])
+        val expected = mk.ndarray(mk[ComplexFloat(0.83373f, -0.9888977f), ComplexFloat(-27.034946f, -3.8511534f)])
+        assertComplexFloatingNDArray(expected, NativeMathEx.cosCF(a), epsilon = 1e-5f)
+    }
+
+    @Test
+    fun testCosOfComplexDouble() {
+        val a = mk.ndarray(mk[ComplexDouble(1.0, 1.0), ComplexDouble(3.0, 4.0)])
+        val expected = mk.ndarray(
+            mk[ComplexDouble(0.833730025131149, -0.9888977057628651),
+                ComplexDouble(-27.034945603074224, -3.8511533348117775)]
+        )
+        assertComplexFloatingNDArray(expected, NativeMathEx.cosCD(a), epsilon = 1e-12)
     }
 }

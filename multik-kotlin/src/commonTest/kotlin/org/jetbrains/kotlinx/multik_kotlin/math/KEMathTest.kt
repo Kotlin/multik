@@ -5,6 +5,8 @@ import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.api.zeros
 import org.jetbrains.kotlinx.multik.kotlin.math.KEMath
+import org.jetbrains.kotlinx.multik.kotlin.math.KEMathEx
+import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 import org.jetbrains.kotlinx.multik.ndarray.data.D1
 import org.jetbrains.kotlinx.multik.ndarray.data.get
@@ -145,5 +147,50 @@ class KEMathTest {
     fun test_multiplication_of_complex_2d_ndarray() {
         val result = ComplexFloat(-2) * mk.identity(3)
         assertEquals(ComplexFloat(-2), result[0, 0])
+    }
+
+    @Test
+    fun testLogOfComplexFloat() {
+        val a = mk.ndarray(
+            mk[ComplexFloat(3f, 4f), ComplexFloat(1f, -1f), ComplexFloat(1e20f, 1e20f), ComplexFloat(1f, 1e-3f)]
+        )
+        val log = KEMathEx.logCF(a)
+        assertClose(ComplexFloat(1.6094379f, 0.9272952f), log[0])
+        assertClose(ComplexFloat(0.3465736f, -0.7853982f), log[1])
+        assertClose(ComplexFloat(46.398277f, 0.7853982f), log[2])
+        assertEquals(4.999998e-7f, log[3].re, 1e-12f)
+    }
+
+    @Test
+    fun testLogOfComplexDouble() {
+        val a = mk.ndarray(mk[ComplexDouble(3.0, 4.0), ComplexDouble(1.0, -1.0), ComplexDouble(1e200, 1e200)])
+        val log = KEMathEx.logCD(a)
+        assertClose(ComplexDouble(1.6094379124341003, 0.9272952180016122), log[0])
+        assertClose(ComplexDouble(0.34657359027997264, -0.7853981633974483), log[1])
+        assertClose(ComplexDouble(460.8635921890891, 0.7853981633974483), log[2])
+    }
+
+    @Test
+    fun testCosOfComplexFloat() {
+        val cos = KEMathEx.cosCF(mk.ndarray(mk[ComplexFloat(1f, 1f), ComplexFloat(3f, 4f)]))
+        assertClose(ComplexFloat(0.83373f, -0.9888977f), cos[0])
+        assertClose(ComplexFloat(-27.034946f, -3.8511534f), cos[1])
+    }
+
+    @Test
+    fun testCosOfComplexDouble() {
+        val cos = KEMathEx.cosCD(mk.ndarray(mk[ComplexDouble(1.0, 1.0), ComplexDouble(3.0, 4.0)]))
+        assertClose(ComplexDouble(0.833730025131149, -0.9888977057628651), cos[0])
+        assertClose(ComplexDouble(-27.034945603074224, -3.8511533348117775), cos[1])
+    }
+
+    private fun assertClose(expected: ComplexFloat, actual: ComplexFloat) {
+        assertEquals(expected.re, actual.re, 1e-5f)
+        assertEquals(expected.im, actual.im, 1e-5f)
+    }
+
+    private fun assertClose(expected: ComplexDouble, actual: ComplexDouble) {
+        assertEquals(expected.re, actual.re, 1e-12)
+        assertEquals(expected.im, actual.im, 1e-12)
     }
 }

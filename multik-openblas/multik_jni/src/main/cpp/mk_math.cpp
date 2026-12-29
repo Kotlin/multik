@@ -1,4 +1,5 @@
 #include <cmath>
+#include <complex>
 #include <cstring>
 #include "mk_math.h"
 
@@ -284,20 +285,21 @@ void array_log_double(double *arr, int size) {
   }
 }
 
+// Not std::hypot: linked with glibc 2.35 or newer, it makes the library require glibc 2.35.
 void array_log_complex_float(float *arr, int size) {
   for (int i = 0; i < size; i += 2) {
-	float abs = std::sqrt(arr[i] * arr[i] + arr[i + 1] + arr[i + 1]);
+	double abs = std::abs(std::complex<double>(arr[i], arr[i + 1]));
 	float angle = std::atan2(arr[i + 1], arr[i]);
-	arr[i] = abs;
+	arr[i] = static_cast<float>(std::log(abs));
 	arr[i + 1] = angle;
   }
 }
 
 void array_log_complex_double(double *arr, int size) {
   for (int i = 0; i < size; i += 2) {
-	double abs = std::sqrt(arr[i] * arr[i] + arr[i + 1] + arr[i + 1]);
+	double abs = std::abs(std::complex<double>(arr[i], arr[i + 1]));
 	double angle = std::atan2(arr[i + 1], arr[i]);
-	arr[i] = abs;
+	arr[i] = std::log(abs);
 	arr[i + 1] = angle;
   }
 }
@@ -346,7 +348,7 @@ void array_cos_complex_float(float *arr, int size) {
   for (int i = 0; i < size; i += 2) {
 	float sinRe = std::sin(arr[i]);
 	arr[i] = std::cos(arr[i]) * std::cosh(arr[i + 1]);
-	arr[i + 1] = sinRe * std::sinh(arr[i + 1]);
+	arr[i + 1] = -sinRe * std::sinh(arr[i + 1]);
   }
 }
 
@@ -354,7 +356,7 @@ void array_cos_complex_double(double *arr, int size) {
   for (int i = 0; i < size; i += 2) {
 	double sinRe = std::sin(arr[i]);
 	arr[i] = std::cos(arr[i]) * std::cosh(arr[i + 1]);
-	arr[i + 1] = sinRe * std::sinh(arr[i + 1]);
+	arr[i + 1] = -sinRe * std::sinh(arr[i + 1]);
   }
 }
 
