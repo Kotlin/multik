@@ -140,6 +140,12 @@ class NativeMathTest : NativeTestBase() {
         )
     }
 
+    @Test
+    fun testCumSumCompensatesRounding() {
+        checkCumSum(listOf(1e16f, 1f, 1f, -1e16f), listOf(1e16f, 1e16f, 1e16f, 2f))
+        checkCumSum(listOf(1e16, 1.0, 1.0, -1e16), listOf(1e16, 1e16, 1e16 + 2.0, 2.0))
+    }
+
     private inline fun <reified T : Number> checkCumSum(values: List<T>, expected: List<T>) {
         val view = mk.ndarray(expected.zip(values) { sum, value -> listOf(sum, value) })[0..values.lastIndex, 1]
 

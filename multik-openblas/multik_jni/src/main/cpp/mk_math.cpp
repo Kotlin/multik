@@ -1,6 +1,5 @@
 #include <cmath>
 #include <cstring>
-#include <type_traits>
 #include "mk_math.h"
 
 void index_increment(int *, const int *, int);
@@ -26,9 +25,9 @@ template<typename T>
 T array_sum(const T *arr, int offset, int size);
 template<typename T>
 T array_sum(const T *arr, int offset, int size, int dim, const int *shape, const int *strides);
-template<typename T>
+template<typename T, typename Acc = double>
 void array_cumsum(const T *arr, T *out, int offset, int size);
-template<typename T>
+template<typename T, typename Acc = double>
 void array_cumsum(const T *arr, T *out, int offset, int size, int dim, const int *shape, const int *strides);
 
 int argmax(const void *arr, int offset, int size, int dim, const int *shape, const int *strides, int type) {
@@ -541,23 +540,23 @@ void array_cumsum(const void *arr, void *out, int offset, int size,
 				  int dim, const int *shape, const int *strides, int type) {
   switch (type) {
 	case 1: {
-	  (strides != nullptr) ? array_cumsum((int8_t *)arr, (int8_t *)out, offset, size, dim, shape, strides)
-						   : array_cumsum((int8_t *)arr, (int8_t *)out, offset, size);
+	  (strides != nullptr) ? array_cumsum<int8_t, uint8_t>((int8_t *)arr, (int8_t *)out, offset, size, dim, shape, strides)
+						   : array_cumsum<int8_t, uint8_t>((int8_t *)arr, (int8_t *)out, offset, size);
 	  break;
 	}
 	case 2: {
-	  (strides != nullptr) ? array_cumsum((int16_t *)arr, (int16_t *)out, offset, size, dim, shape, strides)
-						   : array_cumsum((int16_t *)arr, (int16_t *)out, offset, size);
+	  (strides != nullptr) ? array_cumsum<int16_t, uint16_t>((int16_t *)arr, (int16_t *)out, offset, size, dim, shape, strides)
+						   : array_cumsum<int16_t, uint16_t>((int16_t *)arr, (int16_t *)out, offset, size);
 	  break;
 	}
 	case 3: {
-	  (strides != nullptr) ? array_cumsum((int32_t *)arr, (int32_t *)out, offset, size, dim, shape, strides)
-						   : array_cumsum((int32_t *)arr, (int32_t *)out, offset, size);
+	  (strides != nullptr) ? array_cumsum<int32_t, uint32_t>((int32_t *)arr, (int32_t *)out, offset, size, dim, shape, strides)
+						   : array_cumsum<int32_t, uint32_t>((int32_t *)arr, (int32_t *)out, offset, size);
 	  break;
 	}
 	case 4: {
-	  (strides != nullptr) ? array_cumsum((int64_t *)arr, (int64_t *)out, offset, size, dim, shape, strides)
-						   : array_cumsum((int64_t *)arr, (int64_t *)out, offset, size);
+	  (strides != nullptr) ? array_cumsum<int64_t, uint64_t>((int64_t *)arr, (int64_t *)out, offset, size, dim, shape, strides)
+						   : array_cumsum<int64_t, uint64_t>((int64_t *)arr, (int64_t *)out, offset, size);
 	  break;
 	}
 	case 5: {
@@ -574,46 +573,32 @@ void array_cumsum(const void *arr, void *out, int offset, int size,
   }
 }
 
-template<typename T, bool = std::is_integral<T>::value>
-struct CumSum {
-  double accum = 0;
-  double compens = 0;
-
-  T add(T value) {
-	double y = value - compens;
-	double t = accum + y;
+template<typename T, typename Acc>
+void array_cumsum(const T *arr, T *out, int offset, int size) {
+  Acc accum = 0;
+  Acc compens = 0;
+  for (int i = offset; i < size + offset; ++i) {
+	Acc y = arr[i] - compens;
+	Acc t = accum + y;
 	compens = (t - accum) - y;
 	accum = t;
-	return static_cast<T>(accum);
-  }
-};
-
-template<typename T>
-struct CumSum<T, true> {
-  std::make_unsigned_t<T> accum = 0;
-
-  T add(T value) {
-	accum += static_cast<std::make_unsigned_t<T>>(value);
-	return static_cast<T>(accum);
-  }
-};
-
-template<typename T>
-void array_cumsum(const T *arr, T *out, int offset, int size) {
-  CumSum<T> sum;
-  for (int i = offset; i < size + offset; ++i) {
-	*(out + i) = sum.add(arr[i]);
+	*(out + i) = static_cast<T>(accum);
   }
 }
 
-template<typename T>
+template<typename T, typename Acc>
 void array_cumsum(const T *arr, T *out, int offset, int size, int dim, const int *shape, const int *strides) {
-  CumSum<T> sum;
+  Acc accum = 0;
+  Acc compens = 0;
   int *index = new int[dim];
   memset(index, 0, dim * 4);
   for (int i = 0; i < size; ++i) {
 	int p = array_ptr(offset, index, strides, dim);
-	*(out + i) = sum.add(arr[p]);
+	Acc y = arr[p] - compens;
+	Acc t = accum + y;
+	compens = (t - accum) - y;
+	accum = t;
+	*(out + i) = static_cast<T>(accum);
 	index_increment(index, shape, dim);
   }
   delete[] index;
