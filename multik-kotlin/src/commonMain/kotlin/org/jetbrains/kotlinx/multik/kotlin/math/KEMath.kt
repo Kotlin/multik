@@ -23,6 +23,7 @@ import org.jetbrains.kotlinx.multik.ndarray.data.initMemoryView
 import org.jetbrains.kotlinx.multik.ndarray.data.r
 import org.jetbrains.kotlinx.multik.ndarray.data.set
 import org.jetbrains.kotlinx.multik.ndarray.data.slice
+import org.jetbrains.kotlinx.multik.ndarray.data.toPrimitiveType
 import org.jetbrains.kotlinx.multik.ndarray.operations.first
 import org.jetbrains.kotlinx.multik.ndarray.operations.plusAssign
 
@@ -211,7 +212,7 @@ internal object KEMath : Math {
 
     override fun <T : Number> minDN(a: MultiArray<T, DN>, axis: Int): NDArray<T, DN> = min(a, axis)
 
-    override fun <T : Number, D : Dimension> sum(a: MultiArray<T, D>): T = summation(a)
+    override fun <T : Number, D : Dimension> sum(a: MultiArray<T, D>): T = summation(a).toPrimitiveType(a.dtype)
 
     override fun <T : Number, D : Dimension, O : Dimension> sum(a: MultiArray<T, D>, axis: Int): NDArray<T, O> {
         require(a.dim.d > 1) { "NDArray of dimension one, use the `sum` function without axis." }
@@ -281,7 +282,8 @@ internal fun IntArray.remove(pos: Int): IntArray = when (pos) {
     else -> sliceArray(0 until pos) + sliceArray(pos + 1..lastIndex)
 }
 
-private fun <T : Number, D : Dimension> summation(a: MultiArray<T, D>): T = when (a.dtype) {
+/** Sums [a]. For a `Byte` or `Short` array, the sum is an `Int` that isn't wrapped to the element type. */
+internal fun <T : Number, D : Dimension> summation(a: MultiArray<T, D>): Number = when (a.dtype) {
     DataType.FloatDataType -> {
         var accum = 0.0f
         var compens = 0.0f // compensation
@@ -339,4 +341,4 @@ private fun <T : Number, D : Dimension> summation(a: MultiArray<T, D>): T = when
         accum
     }
     else -> TODO("Complex numbers")
-} as T
+}
