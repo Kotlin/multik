@@ -8,6 +8,7 @@ import org.jetbrains.kotlinx.multik.kotlin.stat.KEStatistics
 import org.jetbrains.kotlinx.multik.ndarray.data.DN
 import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.NDArray
+import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.data.initMemoryView
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -57,6 +58,28 @@ class KEStatisticsTest {
     fun test_of_mean_function_on_a_2d_ndarray() {
         val ndarray = mk.ndarray(mk[mk[1, 2], mk[3, 4]])
         assertEquals(2.5, KEStatistics.mean(ndarray))
+    }
+
+    @Test
+    fun testMeanAndAverageOfByteAndShortDoNotWrap() {
+        val bytes = mk.ndarray(byteArrayOf(100, 1, 100, 2, 100, 3), 3, 2)
+        assertEquals(51.0, mk.stat.mean(bytes))
+        assertEquals(100.0, mk.stat.mean(bytes[0..2, 0]))
+        assertEquals(51.0, mk.stat.average(bytes))
+
+        val shorts = mk.ndarray(shortArrayOf(30000, 1, 30000, 2, 30000, 3), 3, 2)
+        assertEquals(15001.0, mk.stat.mean(shorts))
+        assertEquals(30000.0, mk.stat.mean(shorts[0..2, 0]))
+        assertEquals(15001.0, mk.stat.average(shorts))
+    }
+
+    @Test
+    fun testAverageOfByteAndShortWithWeightsDoesNotWrap() {
+        val bytes = mk.ndarray(byteArrayOf(3, 1))
+        assertEquals(1.5, mk.stat.average(bytes, mk.ndarray(byteArrayOf(40, 120))))
+
+        val shorts = mk.ndarray(shortArrayOf(3, 1))
+        assertEquals(1.5, mk.stat.average(shorts, mk.ndarray(shortArrayOf(10000, 30000))))
     }
 
     @Test

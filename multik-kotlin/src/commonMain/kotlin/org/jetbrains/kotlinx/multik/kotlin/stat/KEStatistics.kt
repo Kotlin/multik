@@ -1,8 +1,8 @@
 package org.jetbrains.kotlinx.multik.kotlin.stat
 
 import org.jetbrains.kotlinx.multik.api.stat.Statistics
-import org.jetbrains.kotlinx.multik.kotlin.math.KEMath
 import org.jetbrains.kotlinx.multik.kotlin.math.remove
+import org.jetbrains.kotlinx.multik.kotlin.math.summation
 import org.jetbrains.kotlinx.multik.ndarray.data.D1
 import org.jetbrains.kotlinx.multik.ndarray.data.D2
 import org.jetbrains.kotlinx.multik.ndarray.data.D3
@@ -42,11 +42,11 @@ internal object KEStatistics : Statistics {
 
     override fun <T : Number, D : Dimension> average(a: MultiArray<T, D>, weights: MultiArray<T, D>?): Double {
         if (weights == null) return mean(a)
-        return KEMath.sum(a * weights).toDouble() / KEMath.sum(weights).toDouble()
+        return summation(a * weights).toDouble() / summation(weights).toDouble()
     }
 
     override fun <T : Number, D : Dimension> mean(a: MultiArray<T, D>): Double {
-        val ret = KEMath.sum(a)
+        val ret = summation(a)
         return ret.toDouble() / a.size
     }
 

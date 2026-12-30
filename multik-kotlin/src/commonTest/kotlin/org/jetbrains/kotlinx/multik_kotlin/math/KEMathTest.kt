@@ -114,6 +114,17 @@ class KEMathTest {
     }
 
     @Test
+    fun testSumOfByteAndShortHasElementType() {
+        val bytes = mk.ndarray(byteArrayOf(100, 1, 100, 2, 100, 3), 3, 2)
+        assertEquals(50.toByte(), mk.math.sum(bytes))
+        assertEquals(44.toByte(), mk.math.sum(bytes[0..2, 0]))
+
+        val shorts = mk.ndarray(shortArrayOf(30000, 1, 30000, 2, 30000, 3), 3, 2)
+        assertEquals(24470.toShort(), mk.math.sum(shorts))
+        assertEquals(24464.toShort(), mk.math.sum(shorts[0..2, 0]))
+    }
+
+    @Test
     fun test_of_cumSum_function_with_axis_on_3d_ndarray() {
         val ndarray = mk.ndarray(mk[mk[mk[0, 3], mk[1, 4]], mk[mk[2, 5], mk[6, 8]], mk[mk[7, 9], mk[10, 11]]])
 
