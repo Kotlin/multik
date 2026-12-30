@@ -1,7 +1,7 @@
 package org.jetbrains.kotlinx.multik.ndarray.complex
 
 import kotlin.math.atan2
-import kotlin.math.sqrt
+import kotlin.math.hypot
 
 /**
  * Creates a [ComplexDouble] with the given [re] and [im] parts.
@@ -82,7 +82,7 @@ public interface ComplexDouble : Complex {
     /**
      * Returns the absolute value (modulus) of this complex number: `sqrt(re² + im²)`.
      */
-    public fun abs(): Double = sqrt(re * re + im * im)
+    public fun abs(): Double = hypot(re, im)
 
     /**
      * Returns the phase angle (argument) of this complex number in radians, computed as `atan2(im, re)`.
