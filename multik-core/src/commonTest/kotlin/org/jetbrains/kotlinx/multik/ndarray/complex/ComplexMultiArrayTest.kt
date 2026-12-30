@@ -3,6 +3,7 @@ package org.jetbrains.kotlinx.multik.ndarray.complex
 import org.jetbrains.kotlinx.multik.api.d2arrayIndices
 import org.jetbrains.kotlinx.multik.api.mk
 import org.jetbrains.kotlinx.multik.api.ndarray
+import org.jetbrains.kotlinx.multik.api.stat.abs
 import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.ndarray.operations.sum
 import kotlin.math.pow
@@ -164,5 +165,33 @@ class ComplexMultiArrayTest {
         assertEquals(ComplexDouble(0.0, 1.5 * dUlp), doublesCancelling.sum())
         val doublesOverflowing = mk.ndarray(mk[ComplexDouble(-1.5 * dUlp, d), ComplexDouble(d, d), ComplexDouble(1.5 * dUlp, -d)])
         assertEquals(ComplexDouble(d, d), doublesOverflowing.sum())
+    }
+
+    @Test
+    fun testAbsOfComplexDoubleNearOverflowAndUnderflow() {
+        val large = ComplexDouble(3e200, 4e200)
+        val small = ComplexDouble(3e-200, -4e-200)
+
+        assertEquals(5e200, large.abs(), 1e186)
+        assertEquals(5e-200, small.abs(), 1e-214)
+
+        val actual = abs(mk.ndarray(mk[large, small]))
+        assertEquals(5e200, actual[0], 1e186)
+        assertEquals(5e-200, actual[1], 1e-214)
+    }
+
+    @Test
+    fun testAbsOfComplexDoubleSpecialValues() {
+        val inf = Double.POSITIVE_INFINITY
+
+        assertEquals(0.0, ComplexDouble.zero.abs())
+        assertEquals(0.0, ComplexDouble(-0.0, -0.0).abs())
+        assertEquals(inf, ComplexDouble(-inf, 1.0).abs())
+        assertEquals(inf, ComplexDouble(1.0, inf).abs())
+        assertEquals(inf, ComplexDouble(inf, Double.NaN).abs())
+        assertEquals(inf, ComplexDouble(Double.NaN, -inf).abs())
+        assertTrue(ComplexDouble(Double.NaN, 1.0).abs().isNaN())
+        assertTrue(ComplexDouble(1.0, Double.NaN).abs().isNaN())
+        assertTrue(ComplexDouble.NaN.abs().isNaN())
     }
 }
