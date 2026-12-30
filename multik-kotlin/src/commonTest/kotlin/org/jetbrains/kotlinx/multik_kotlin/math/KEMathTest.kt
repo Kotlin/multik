@@ -136,6 +136,42 @@ class KEMathTest {
     }
 
     @Test
+    fun testCumSumKeepsLongPrecision() {
+        val big = 1L shl 53
+        checkCumSum(listOf(big, 1L, 1L), listOf(big, big + 1L, big + 2L))
+    }
+
+    @Test
+    fun testCumSumWrapsOnIntegerOverflow() {
+        checkCumSum(
+            listOf(Byte.MAX_VALUE, Byte.MAX_VALUE, Byte.MIN_VALUE),
+            listOf(Byte.MAX_VALUE, (-2).toByte(), (Byte.MAX_VALUE - 1).toByte())
+        )
+        checkCumSum(
+            listOf(Short.MAX_VALUE, Short.MAX_VALUE, Short.MIN_VALUE),
+            listOf(Short.MAX_VALUE, (-2).toShort(), (Short.MAX_VALUE - 1).toShort())
+        )
+        checkCumSum(listOf(Int.MAX_VALUE, Int.MAX_VALUE, Int.MIN_VALUE), listOf(Int.MAX_VALUE, -2, Int.MAX_VALUE - 1))
+        checkCumSum(
+            listOf(Long.MAX_VALUE, Long.MAX_VALUE, Long.MIN_VALUE),
+            listOf(Long.MAX_VALUE, -2L, Long.MAX_VALUE - 1L)
+        )
+    }
+
+    @Test
+    fun testCumSumCompensatesRounding() {
+        checkCumSum(listOf(1e16f, 1f, 1f, -1e16f), listOf(1e16f, 1e16f, 1e16f, 2f))
+        checkCumSum(listOf(1e16, 1.0, 1.0, -1e16), listOf(1e16, 1e16, 1e16 + 2.0, 2.0))
+    }
+
+    private inline fun <reified T : Number> checkCumSum(values: List<T>, expected: List<T>) {
+        val view = mk.ndarray(expected.zip(values) { sum, value -> listOf(sum, value) })[0..values.lastIndex, 1]
+
+        assertEquals(mk.ndarray(expected), KEMath.cumSum(mk.ndarray(values)))
+        assertEquals(mk.ndarray(expected), KEMath.cumSum(view))
+    }
+
+    @Test
     fun testSumAndCumSumAlongAnAxisWhenAnotherAxisIsEmpty() {
         val a = mk.zeros<Int>(2, 0)
 

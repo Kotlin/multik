@@ -21,7 +21,6 @@ import org.jetbrains.kotlinx.multik.ndarray.data.compareTo
 import org.jetbrains.kotlinx.multik.ndarray.data.dimensionOf
 import org.jetbrains.kotlinx.multik.ndarray.data.initMemoryView
 import org.jetbrains.kotlinx.multik.ndarray.data.r
-import org.jetbrains.kotlinx.multik.ndarray.data.set
 import org.jetbrains.kotlinx.multik.ndarray.data.slice
 import org.jetbrains.kotlinx.multik.ndarray.operations.first
 import org.jetbrains.kotlinx.multik.ndarray.operations.plusAssign
@@ -239,22 +238,51 @@ internal object KEMath : Math {
     override fun <T : Number> sumDN(a: MultiArray<T, DN>, axis: Int): NDArray<T, DN> = sum(a, axis)
 
     override fun <T : Number, D : Dimension> cumSum(a: MultiArray<T, D>): D1Array<T> {
-        val ret = D1Array<Double>(
-            initMemoryView(a.size, DataType.DoubleDataType),
-            shape = intArrayOf(a.size),
-            dim = D1
-        )
-        var ind = 0
-        var accum = 0.0
-        var compens = 0.0 // compensation
-        for (el in a) {
-            val y = el.toDouble() - compens
-            val t = accum + y
-            compens = t - accum - y
-            accum = t
-            ret[ind++] = accum
+        val ret = a.flatten() as D1Array<T>
+        when (a.dtype) {
+            DataType.FloatDataType -> {
+                val out = ret.data.getFloatArray()
+                var accum = 0.0
+                var compens = 0.0
+                for (i in out.indices) {
+                    val y = out[i] - compens
+                    val t = accum + y
+                    compens = t - accum - y
+                    accum = t
+                    out[i] = accum.toFloat()
+                }
+            }
+            DataType.DoubleDataType -> {
+                val out = ret.data.getDoubleArray()
+                var accum = 0.0
+                var compens = 0.0
+                for (i in out.indices) {
+                    val y = out[i] - compens
+                    val t = accum + y
+                    compens = t - accum - y
+                    accum = t
+                    out[i] = accum
+                }
+            }
+            DataType.IntDataType -> {
+                val out = ret.data.getIntArray()
+                for (i in 1 until out.size) out[i] += out[i - 1]
+            }
+            DataType.LongDataType -> {
+                val out = ret.data.getLongArray()
+                for (i in 1 until out.size) out[i] += out[i - 1]
+            }
+            DataType.ShortDataType -> {
+                val out = ret.data.getShortArray()
+                for (i in 1 until out.size) out[i] = (out[i] + out[i - 1]).toShort()
+            }
+            DataType.ByteDataType -> {
+                val out = ret.data.getByteArray()
+                for (i in 1 until out.size) out[i] = (out[i] + out[i - 1]).toByte()
+            }
+            else -> throw UnsupportedOperationException("`cumSum` is not supported for ${a.dtype.name}.")
         }
-        return ret.toType(a.dtype)
+        return ret
     }
 
     override fun <T : Number, D : Dimension> cumSum(a: MultiArray<T, D>, axis: Int): NDArray<T, D> {
