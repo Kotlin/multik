@@ -7,6 +7,7 @@ import org.jetbrains.kotlinx.multik.api.ndarray
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexDouble
 import org.jetbrains.kotlinx.multik.ndarray.complex.ComplexFloat
 import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
+import org.jetbrains.kotlinx.multik.ndarray.data.get
 import org.jetbrains.kotlinx.multik.openblas.*
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.math.*
@@ -98,6 +99,33 @@ class NativeMathTest : NativeTestBase() {
         val ndarray = data.getDoubleM(2)
         val expected = (0 until ndarray.size).sumOf { ndarray.data[it] }
         assertFloatingNumber(expected, NativeMath.sum(ndarray))
+    }
+
+    @Test
+    fun testSumOfViewWrapsOnIntegerOverflow() {
+        checkSumOfView(listOf(Byte.MAX_VALUE, Byte.MAX_VALUE), (-2).toByte())
+        checkSumOfView(listOf(Short.MAX_VALUE, Short.MAX_VALUE), (-2).toShort())
+        checkSumOfView(listOf(Int.MAX_VALUE, Int.MAX_VALUE), -2)
+        checkSumOfView(listOf(Long.MAX_VALUE, Long.MAX_VALUE), -2L)
+    }
+
+    @Test
+    fun testSumOfViewKeepsLongPrecision() {
+        val big = 1L shl 53
+        checkSumOfView(listOf(big, 1L), big + 1L)
+        checkSumOfView(listOf(-big, -1L), -big - 1L)
+    }
+
+    @Test
+    fun testSumOfViewCompensatesRounding() {
+        checkSumOfView(listOf(1e16, 1.0, 1.0, -1e16), 2.0)
+    }
+
+    private inline fun <reified T : Number> checkSumOfView(values: List<T>, expected: T) {
+        val view = mk.ndarray(values.map { listOf(it, it) })[0..values.lastIndex, 0]
+
+        assertEquals(expected, NativeMath.sum(view))
+        assertEquals(expected, NativeMath.sum(view.deepCopy()))
     }
 
     // --- cumSum ---

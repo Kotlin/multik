@@ -1,6 +1,7 @@
 #include <cmath>
 #include <complex>
 #include <cstring>
+#include <type_traits>
 #include "mk_math.h"
 
 void index_increment(int *, const int *, int);
@@ -522,14 +523,16 @@ T array_sum(const T *arr, int offset, int size) {
 
 template<typename T>
 T array_sum(const T *arr, int offset, int size, int dim, const int *shape, const int *strides) {
-  double accum = 0;
-  double compens = 0;
+  // Unsigned arithmetic makes integer sums wrap around instead of overflowing
+  using Acc = typename std::conditional<std::is_integral<T>::value, uint64_t, double>::type;
+  Acc accum = 0;
+  Acc compens = 0;
   int *index = new int[dim];
   memset(index, 0, dim * 4);
   for (int i = 0; i < size; ++i) {
 	int p = array_ptr(offset, index, strides, dim);
-	double y = arr[p] - compens;
-	double t = accum + y;
+	Acc y = arr[p] - compens;
+	Acc t = accum + y;
 	compens = (t - accum) - y;
 	accum = t;
 	index_increment(index, shape, dim);
