@@ -131,6 +131,18 @@ class KEMathTest {
     }
 
     @Test
+    fun testCumSumWithAxisOnVector() {
+        assertEquals(mk.ndarray(mk[1, 3, 6]), mk.math.cumSum(mk.ndarray(mk[1, 2, 3]), axis = 0))
+    }
+
+    @Test
+    fun testCumSumWithAxisOnMatrixColumn() {
+        val ndarray = mk.ndarray(mk[mk[1, 2], mk[3, 4], mk[5, 6]])
+
+        assertEquals(mk.ndarray(mk[2, 6, 12]), mk.math.cumSum(ndarray[0..2, 1], axis = 0))
+    }
+
+    @Test
     fun testCumSumWithoutAxis() {
         assertEquals(mk.ndarray(mk[1, 3, 6, 10]), mk.math.cumSum(mk.ndarray(mk[mk[1, 2], mk[3, 4]])))
     }

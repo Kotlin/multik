@@ -260,6 +260,14 @@ internal object KEMath : Math {
     override fun <T : Number, D : Dimension> cumSum(a: MultiArray<T, D>, axis: Int): NDArray<T, D> {
         require(axis in 0 until a.dim.d) { "axis $axis is out of bounds for this ndarray of dimension ${a.dim.d}." }
         val ret: NDArray<T, D> = (a as NDArray<T, D>).deepCopy()
+        if (a.dim.d == 1) {
+            // a single index would drop the only axis
+            for (index in 1 until a.shape[axis]) {
+                val tmp = ret.slice<T, D, D>(index..index)
+                tmp += ret.slice(index - 1..index - 1)
+            }
+            return ret
+        }
         val indexMap: MutableMap<Int, Indexing> = mutableMapOf()
         for (i in a.shape.indices) {
             if (i == axis) continue
