@@ -23,6 +23,7 @@ import org.jetbrains.kotlinx.multik.ndarray.data.D1
 import org.jetbrains.kotlinx.multik.ndarray.data.D1Array
 import org.jetbrains.kotlinx.multik.ndarray.data.D2
 import org.jetbrains.kotlinx.multik.ndarray.data.D2Array
+import org.jetbrains.kotlinx.multik.ndarray.data.DataType
 import org.jetbrains.kotlinx.multik.ndarray.data.Dimension
 import org.jetbrains.kotlinx.multik.ndarray.data.MultiArray
 import org.jetbrains.kotlinx.multik.ndarray.data.NDArray
@@ -544,6 +545,44 @@ class NativeLinAlgTest : NativeTestBase() {
         assertReducedQr(
             { m, n -> mk.d2array(m, n) { ComplexDouble(random.nextDouble(), random.nextDouble()) } }, 1e-10
         ) { NativeLinAlgEx.qrC(it) }
+    }
+
+    @Test
+    fun testQrOfEmptyMatrixReturnsEmptyFactors() {
+        val numericTypes = listOf(
+            DataType.ByteDataType, DataType.ShortDataType, DataType.IntDataType,
+            DataType.LongDataType, DataType.FloatDataType, DataType.DoubleDataType
+        )
+        for ((m, n) in listOf(0 to 0, 3 to 0, 0 to 3)) {
+            val expectedQ = intArrayOf(m, 0)
+            val expectedR = intArrayOf(0, n)
+
+            for (dtype in numericTypes) {
+                val (q, r) = NativeLinAlgEx.qr(mk.zeros<Number, D2>(intArrayOf(m, n), dtype))
+                assertContentEquals(expectedQ, q.shape, "qr $dtype ${m}x$n: shape of Q")
+                assertContentEquals(expectedR, r.shape, "qr $dtype ${m}x$n: shape of R")
+                assertEquals(DataType.DoubleDataType, q.dtype)
+                assertEquals(DataType.DoubleDataType, r.dtype)
+            }
+
+            val (qf, rf) = NativeLinAlgEx.qrF(mk.zeros<Float>(m, n))
+            assertContentEquals(expectedQ, qf.shape, "qrF ${m}x$n: shape of Q")
+            assertContentEquals(expectedR, rf.shape, "qrF ${m}x$n: shape of R")
+            assertEquals(DataType.FloatDataType, qf.dtype)
+            assertEquals(DataType.FloatDataType, rf.dtype)
+
+            val (qcf, rcf) = NativeLinAlgEx.qrC(mk.zeros<ComplexFloat>(m, n))
+            assertContentEquals(expectedQ, qcf.shape, "qrC ComplexFloat ${m}x$n: shape of Q")
+            assertContentEquals(expectedR, rcf.shape, "qrC ComplexFloat ${m}x$n: shape of R")
+            assertEquals(DataType.ComplexFloatDataType, qcf.dtype)
+            assertEquals(DataType.ComplexFloatDataType, rcf.dtype)
+
+            val (qcd, rcd) = NativeLinAlgEx.qrC(mk.zeros<ComplexDouble>(m, n))
+            assertContentEquals(expectedQ, qcd.shape, "qrC ComplexDouble ${m}x$n: shape of Q")
+            assertContentEquals(expectedR, rcd.shape, "qrC ComplexDouble ${m}x$n: shape of R")
+            assertEquals(DataType.ComplexDoubleDataType, qcd.dtype)
+            assertEquals(DataType.ComplexDoubleDataType, rcd.dtype)
+        }
     }
 
     // --- PLU decomposition ---
