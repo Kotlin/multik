@@ -46,8 +46,11 @@ internal object KEStatistics : Statistics {
     }
 
     override fun <T : Number, D : Dimension> mean(a: MultiArray<T, D>): Double {
-        val ret = KEMath.sum(a)
-        return ret.toDouble() / a.size
+        var sum = 0.0
+        for (element in a) {
+            sum += element.toDouble()
+        }
+        return sum / a.size
     }
 
     override fun <T : Number, D : Dimension, O : Dimension> mean(a: MultiArray<T, D>, axis: Int): NDArray<Double, O> {

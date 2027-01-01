@@ -60,6 +60,12 @@ class KEStatisticsTest {
     }
 
     @Test
+    fun test_mean_of_int_array_does_not_overflow() {
+        val ndarray = mk.ndarray(mk[Int.MAX_VALUE, Int.MAX_VALUE])
+        assertEquals(Int.MAX_VALUE.toDouble(), KEStatistics.mean(ndarray))
+    }
+
+    @Test
     fun test_meanDN_returns_DN_dimension() {
         // Create a 5D array (DN dimension) with shape [2, 2, 2, 2, 2]
         val shape = intArrayOf(2, 2, 2, 2, 2)
