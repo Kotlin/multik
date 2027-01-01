@@ -61,7 +61,6 @@ class NativeStatisticsTest : NativeTestBase() {
     }
 
     @Test
-    @Test
     fun `mean of Int array does not overflow`() {
         val ndarray = mk.ndarray(mk[Int.MAX_VALUE, Int.MAX_VALUE])
         assertEquals(Int.MAX_VALUE.toDouble(), NativeStatistics.mean(ndarray))
