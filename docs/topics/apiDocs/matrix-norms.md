@@ -68,6 +68,8 @@ mk.linalg.norm(a, Norm.Max)      // max |element|: 4.0
 val v = mk.ndarray(mk[3.0, 4.0])
 
 mk.linalg.norm(v)                // Frobenius: sqrt(9+16) = 5.0
+mk.linalg.norm(v, Norm.N1)       // sum of absolute values: 7.0
+mk.linalg.norm(v, Norm.Inf)      // max absolute value: 4.0
 ```
 
 > `norm` only accepts `Double` and `Float` arrays. For integer arrays, convert with `toType<Double>()`

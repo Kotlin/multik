@@ -188,8 +188,8 @@ class KELinAlgTest {
         val vector = mk.ndarray(mk[1.1, 0.0, 3.2, 2.3, 5.0])
 
         assertEquals(6.460650122085238, mk.linalg.norm(vector, Norm.Fro), 1e-14)
-        assertEquals(11.600000000000001, mk.linalg.norm(vector, Norm.Inf), 1e-14)
-        assertEquals(5.0, mk.linalg.norm(vector, Norm.N1))
+        assertEquals(5.0, mk.linalg.norm(vector, Norm.Inf))
+        assertEquals(11.600000000000001, mk.linalg.norm(vector, Norm.N1), 1e-14)
         assertEquals(5.0, mk.linalg.norm(vector, Norm.Max))
     }
 

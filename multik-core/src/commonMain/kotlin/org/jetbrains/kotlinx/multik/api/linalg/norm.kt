@@ -20,7 +20,7 @@ import kotlin.jvm.JvmName
  */
 @JvmName("normFV")
 public fun LinAlg.norm(mat: MultiArray<Float, D1>, norm: Norm = Norm.Fro): Float =
-    this.linAlgEx.normF(mk.stack(mat, mk.zeros(mat.size)), norm)
+    this.linAlgEx.normF(mk.stack(mat, mk.zeros(mat.size)), norm.forStackedVector())
 
 /**
  * Computes a norm for a float matrix.
@@ -52,7 +52,17 @@ public fun LinAlg.norm(mat: MultiArray<Float, D2>, norm: Norm = Norm.Fro): Float
  */
 @JvmName("normDV")
 public fun LinAlg.norm(mat: MultiArray<Double, D1>, norm: Norm = Norm.Fro): Double =
-    this.linAlgEx.norm(mk.stack(mat, mk.zeros(mat.size)), norm)
+    this.linAlgEx.norm(mk.stack(mat, mk.zeros(mat.size)), norm.forStackedVector())
+
+/**
+ * A vector stacked with zeros is a 2 × n matrix, so the matrix 1-norm and infinity
+ * norm are swapped relative to the vector definitions.
+ */
+private fun Norm.forStackedVector(): Norm = when (this) {
+    Norm.N1 -> Norm.Inf
+    Norm.Inf -> Norm.N1
+    Norm.Fro, Norm.Max -> this
+}
 
 /**
  * Computes a norm for a double matrix.
