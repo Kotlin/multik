@@ -856,8 +856,8 @@ class NativeLinAlgTest : NativeTestBase() {
 
         // Vector norm goes through LinAlg extension function
         assertEquals(6.460650122085238, mk.linalg.norm(vector, Norm.Fro))
-        assertEquals(11.600000000000001, mk.linalg.norm(vector, Norm.Inf))
-        assertEquals(5.0, mk.linalg.norm(vector, Norm.N1))
+        assertEquals(5.0, mk.linalg.norm(vector, Norm.Inf))
+        assertEquals(11.600000000000001, mk.linalg.norm(vector, Norm.N1))
         assertEquals(5.0, mk.linalg.norm(vector, Norm.Max))
     }
 }
