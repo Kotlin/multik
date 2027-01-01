@@ -124,6 +124,9 @@ internal object NativeLinAlgEx : LinAlgEx {
     private fun <T, O: Any> qrCommon(mat: MultiArray<T, D2>, retDType: DataType): Pair<D2Array<O>, D2Array<O>> {
         val (m, n) = mat.shape
         val mn = min(m, n)
+        if (mn == 0) {
+            return Pair(mk.zeros<O, D2>(intArrayOf(m, 0), retDType), mk.zeros<O, D2>(intArrayOf(0, n), retDType))
+        }
         val q = mat.toType<T, O, D2>(retDType, CopyStrategy.MEANINGFUL)
         val r = mk.zeros<O, D2>(intArrayOf(mn, n), q.dtype)
 
